@@ -1,0 +1,1057 @@
+\documentclass[11pt]{amsart}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs,array}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
+
+\newtheorem{theorem}{Theorem}[section]
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem*{theoremH}{Theorem H}
+\theoremstyle{definition}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\C}{\mathbb{C}}
+\newcommand{\T}{\mathcal{T}}
+\newcommand{\Cl}{\mathrm{Cl}}
+\newcommand{\Gal}{\mathrm{Gal}}
+\newcommand{\fp}{\mathfrak{p}}
+\newcommand{\fP}{\mathfrak{P}}
+\newcommand{\fa}{\mathfrak{a}}
+\newcommand{\N}{\mathrm{N}}
+\newcommand{\dens}{\operatorname{dens}}
+\setlength{\emergencystretch}{3em}
+\newcommand{\status}[1]{\textup{\textsc{[#1]}}}
+
+\title[Cubes of primes as sums of four positive cubes]{Cubes of primes as sums of four positive cubes\\(OEIS A274334):
+a density-one theorem, exact identities,\\ and a verification up to $10^{11}$}
+\author{Alain Van Kerckhoven}
+\address{GitHub: \texttt{avk-lab}}
+\date{29 November 2026. Worked out with Claude Code (models claude-fable-5-2 and claude-opus-5-5).}
+
+\begin{document}
+\begin{abstract}
+A positive integer $k$ is a term of OEIS A274334 if $k^3$ is a sum of four positive cubes. The entry records the
+conjecture that every $k \ge 72$ is a term; by a short reduction it is equivalent to the statement that every prime
+$p \ge 73$ is a term. We do not settle this conjecture. We prove, with a proof that has not yet been refereed, that the
+primes that are terms have natural density $1$, and that the number of non-terms up to $x$ is
+$O_\varepsilon(x(\log x)^{-1+\varepsilon})$. We verify by computation that every prime $73 \le p < 10^{11}$ is a term,
+hence that every integer $72 \le k < 10^{11}$ is one. Along the way we give exact polynomial identities (checked in
+Lean~4), a fast algorithm that tests a prime on a conic of the cubic threefold in $O(\log p)$ operations, a law
+governing how the solutions of a prime distribute over quadratic fields, several impossibility results for
+polynomial families, and the corrections of statements made in earlier notes.
+\end{abstract}
+\maketitle
+
+\noindent\textbf{Status and authorship.} The statement H1 below (every prime $p \ge 73$ is a term) is neither proved
+nor refuted. Every result is labelled \status{proved}, \status{Lean} (proved and formally checked), \status{outline}
+(a complete proof is written here but has not been read by a specialist), \status{computed} (an exhaustive or
+certified computation) or \status{observed} (an empirical regularity). The mathematics and the programs were produced
+with an AI assistant (Claude Code) and checked numerically by it; the human author directed the work and decides on
+its publication. Nothing here has been peer reviewed. The points a referee should examine first are listed in
+Section~\ref{sec:referee}.
+
+\tableofcontents
+
+\section{Introduction}\label{sec:intro}
+
+\subsection{The problem}
+Let $\T$ be the set of positive integers $k$ such that
+\[ k^3 = x_1^3 + x_2^3 + x_3^3 + x_4^3 \qquad\text{with } x_1, \dots, x_4 \text{ positive integers,} \]
+and let $R(k)$ be the number of such ordered quadruples. These are the terms of OEIS A274334 \cite{OEIS}
+($7, 12, 13, 14, 18, 20, 21, \dots$). The entry records the conjecture that $a(n) = n + 21$ for $n > 50$, that is:
+the non-terms are $21$ integers below $72$, and every $k \ge 72$ is a term.
+
+If $k \in \T$ then $mk \in \T$ for every $m \ge 1$ (multiply the four cubes by $m^3$). Hence:
+
+\begin{proposition}[reduction to primes]\label{prop:reduction}\status{proved; Lean for the finite checks}
+Assume that (i) exactly $21$ integers in $[1, 71]$ are not terms, and (ii) every product of two of them that is at
+least $72$ is a term. Then the conjecture of the entry is equivalent to
+\begin{quote}
+\textbf{H1.} Every prime $p \ge 73$ is a term.
+\end{quote}
+\end{proposition}
+\begin{proof}
+The conjecture implies H1. Conversely assume H1, and let $k \ge 72$ be a non-term. Every divisor of $k$ is a non-term,
+so by H1 every prime factor of $k$ is at most $71$. Let $d$ be the least divisor of $k$ with $d \ge 72$ and $q$ a prime
+factor of $d$. Then $d/q$ is a divisor of $k$ smaller than $d$, so $d/q < 72$; both $q$ and $d/q$ are non-terms below
+$72$, so $d$ is a product of two of the $21$ non-terms and $d \ge 72$. By (ii), $d$ is a term, a contradiction.
+\end{proof}
+
+The finite statements (i) and (ii) (the latter concerns $146$ products) were proved in Lean~4 and submitted to the
+\emph{Left to Solve} project as separate steps; this paper is about H1.
+
+\subsection{Results}
+The main results, by decreasing importance:
+
+\begin{enumerate}
+\item \textbf{Density one} (Theorem~\ref{thm:main}, \status{outline}). The primes $p \in \T$ have natural density $1$.
+Consequently the non-terms up to $x$ number $O_\varepsilon(x(\log x)^{-1+\varepsilon})$
+(Corollary~\ref{cor:main}), and for a set of primes of density $1$ there is a solution in which three of the
+four terms sum to $p$ (Corollary~\ref{cor:three}). The proof uses an explicit two-parameter family of identities,
+Hecke's equidistribution theorem in quadratic and biquadratic fields, and a second-moment argument.
+\item \textbf{Verification up to $10^{11}$} (Theorem~\ref{thm:verif}, \status{computed}). H1 holds for each of
+the $4\,118\,054\,793$ primes $73 \le p < 10^{11}$; hence every integer $72 \le k < 10^{11}$ is a term.
+\item \textbf{A fast solver} (Section~\ref{sec:fast}). A conic of the threefold can be tested on a prime $p$ in
+$O(\log p)$ operations, by reducing a binary quadratic form of discriminant $4D$. Validated against an exhaustive
+search.
+\item \textbf{Exact identities} (Section~\ref{sec:identities}, \status{Lean}). A three-parameter toric family, of which
+a two-parameter subfamily meets infinitely many imaginary quadratic fields; nine identities over $\Z[\omega]$ for the
+solutions with two terms summing to $p$; and a limitation theorem: any finite set of exact identities misses a set
+of primes of positive density (Proposition~\ref{prop:unitdir}).
+\item \textbf{Structure of the solutions} (Section~\ref{sec:fields}, \status{observed}, partly \status{proved}). Every
+solution lies on conics, each attached to a quadratic field. The proportion of primes with no solution of height at most
+$H$ equals, within the accuracy of the data, the product over the fields of the individual failure probabilities;
+the only correlations are between fields with a common ramified prime. The least height of a solution has the same
+distribution from $10^7$ to $10^{11}$.
+\item \textbf{Impossibility results} (Sections~\ref{sec:geometry} and \ref{sec:open}, \status{proved}). No line of the
+threefold passes through a positive point; no identity by quadratic forms in three variables exists; on an indefinite
+conic each orbit of the unit group contains at most one positive solution; conics with square discriminant need a
+height that grows with $p$. These close several natural routes to a proof of H1.
+\item \textbf{Corrections} (Section~\ref{sec:corrections}). Earlier notes on this problem contained statements that were
+stronger than their arguments, and one false statement. They are corrected here; this paper supersedes those notes.
+\end{enumerate}
+
+\noindent A refutation of H1 would have to be an accidental counterexample: there is no congruence or Brauer--Manin
+obstruction, and the expected number of solutions of a prime $p$ is about $1.018\,p$ (Section~\ref{sec:open}).
+
+\subsection{Notation}
+Throughout, $p$ and $q$ denote primes, $\pi(x)$ is the number of primes up to $x$, and the \emph{density} of a set $E$
+of primes is $\dens E = \lim_{x\to\infty}\#\{p \le x : p \in E\}/\pi(x)$ when the limit exists. We put
+$\omega = e^{2\pi i/3}$ and $\N(u + v\omega) = u^2 - uv + v^2$. Letters $c, C$ denote positive absolute constants,
+not necessarily the same at each occurrence; $\omega(n)$ (no confusion should arise) is the number of prime factors of
+$n$ and $\tau(n)$ the number of its divisors.
+
+\section{Geometry of the Fermat cubic threefold}\label{sec:geometry}
+
+The solutions for a given $k$ are the points with positive coordinates on the smooth cubic threefold
+\[ X_k : \ x_1^3 + x_2^3 + x_3^3 + x_4^3 = k^3 \qquad\text{in } \mathbb{P}^4 \ (\text{coordinates } x_1, \dots, x_4, k). \]
+
+\begin{proposition}[lines]\label{prop:lines}\status{proved}
+No line of $X_k$ passes through a real point with $k \ne 0$ and $x_1, \dots, x_4 > 0$. So there is no polynomial
+family of positive solutions of degree $1$.
+\end{proposition}
+\begin{proof}
+Let $a = (a_1, \dots, a_4, a_5)$ be such a point, and let the line contain $a$ and a second point $v$, which we may take
+with $v_5 = 0$ (subtract a multiple of $a$). The line lies on $X_k$ if and only if $F(a + tv) = 0$ identically, where
+$F = x_1^3 + \dots + x_4^3 - x_5^3$. The coefficient of $t^2$ is $3\sum_{i \le 4} a_iv_i^2$ (since $v_5 = 0$), which
+vanishes only if $v = 0$, as all $a_i > 0$.
+\end{proof}
+
+\begin{proposition}[surfaces]\label{prop:surfaces}\status{proved}
+Every surface on $X_k$ has degree divisible by $3$. In particular there is no identity
+$\sum_i x_i(u,v,w)^3 = Q(u,v,w)^3$ with quadratic forms $x_i, Q$ whose image is a surface.
+\end{proposition}
+\begin{proof}
+By the Lefschetz hyperplane theorem the Picard group of a smooth cubic threefold is generated by the hyperplane
+class $h$, and $h^3 = 3$. A surface has class $mh$ and degree $mh\cdot h^2 = 3m$. The image of a map given by quadratic
+forms in three variables is a surface of degree $1$, $2$ or $4$ (the degree of the map times the degree of the
+image is $4$).
+\end{proof}
+
+\subsection{Conics}\label{sec:conics}
+A conic on $X_k$ spans a plane, which meets $X_k$ in the conic and a residual line. The threefold has $15$ obvious
+rational lines; $12$ of them have $k \ne 0$, one for each choice of the roles of the coordinates, for instance
+$x_1 = k$, $x_2 + x_3 = 0$, $x_4 = 0$. The planes through this line are indexed by $(n : s : c) \in \mathbb{P}^2(\Q)$:
+\begin{equation}\label{eq:plane}
+ k - x_1 = n\,w, \qquad x_2 + x_3 = s\,w, \qquad x_4 = c\,w, \qquad d = x_2 - x_3 .
+\end{equation}
+Substituting in the equation gives the conic
+\begin{equation}\label{eq:conic}
+ 3n\,(2k - nw)^2 - 3s\,d^2 = (s^3 + 4c^3 - n^3)\,w^2 .
+\end{equation}
+Put
+\[ G = 4n^3 - s^3 - 4c^3, \qquad E = s^3 + 4c^3 - n^3, \qquad D = 3sG, \qquad X = G\,w - 6n^2k . \]
+Then \eqref{eq:conic} becomes
+\begin{equation}\label{eq:pell}
+ X^2 - D\,d^2 = 12\,n\,E\,k^2 .
+\end{equation}
+We call $\Q(\sqrt D)$ the \emph{field} of the conic, and the conic \emph{definite} if $G < 0$ (then $D < 0$ and $E > 0$),
+\emph{indefinite} if $G > 0$. Every positive solution lies on $12$ such conics (one for each choice of roles), with
+$(n : s : c) = (k - x_1 : x_2 + x_3 : x_4)$. The \emph{height} of a conic is $\max(n, s, c)$ for coprime $n, s, c$; the
+height $\kappa(p)$ of a prime is the least height of a conic through one of its solutions, and $\kappa_{\rm def}(p)$
+the least height of a definite one.
+
+A prime $p$ lies on a conic only if it splits or ramifies in its field: by \eqref{eq:pell}, if $p \nmid d$ then
+$(X/d)^2 \equiv D \pmod p$. (If $p \mid d$ and $p \mid X$, then $p \mid Gw$ with $0 < w < p$, so $p \mid G$.)
+
+\begin{remark}\label{rem:lines}
+That the $15$ obvious lines are the only rational lines of $X_k$ is not proved here; Faltings' theorem applied to the
+Fano surface of lines gives only finiteness. So the conics \eqref{eq:conic} are all the rational conics of $X_k$
+\emph{provided} there is no other rational line. Nothing below depends on this.
+\end{remark}
+
+\begin{proposition}[indefinite conics]\label{prop:indef}\status{proved}
+Let $D > 0$ be a non-square and $E \ne 0$. On the conic $(n : s : c)$, each orbit of the group of units of norm $1$ of
+the order $\Z[\sqrt D]$, acting on the integer solutions of \eqref{eq:pell} with a given $k$, contains at most one
+solution with $x_1, \dots, x_4 > 0$ and $x_2 \ge x_3$.
+\end{proposition}
+\begin{proof}
+Write $X + d\sqrt D = \pm\sqrt{12n|E|}\,k\,e^{h}$, so that $X - d\sqrt D = \pm\operatorname{sgn}(E)\sqrt{12n|E|}\,k\,e^{-h}$.
+Positivity of $x_1$ and of $x_4$ means $0 < w < k/n$, that is $X$ lies between $-6n^2k$ and $(G/n - 6n^2)k$, and
+$|d| < sw$. With $\tau = \sqrt{|E|/(3n^3)}$, these conditions confine $e^{|h|}$ to the interval
+$\bigl(1/\tau,\ (1 + \sqrt{1 \mp \tau^2})/\tau\bigr)$, of logarithmic length less than $\log(1 + \sqrt{4/3}) = 0.768$. A
+unit $\varepsilon > 1$ of norm $1$ of a real quadratic order is at least $(3 + \sqrt5)/2$, and multiplying by it shifts
+$h$ by $\log\varepsilon \ge \log((3+\sqrt5)/2) = 0.962$. Finally $X < 0$ (as $G/n < 4n^2$), so the sign of $h$ is opposite to that of $d$, and the condition $x_2 \ge x_3$
+fixes it; two solutions of one orbit with this sign have values of $h$ that differ by at least $0.962$, so they
+cannot both lie in the interval.
+\end{proof}
+
+So an indefinite conic never reaches a whole class of primes, unlike a definite one. In the data (Section~\ref{sec:fields})
+the indefinite fields account for $0.58$ of the $5.41$ fields reached by a prime at height $\le 20$, and on $18\,700$
+indefinite hits the observed lengths are at most $0.21$.
+
+\begin{proposition}[square discriminant]\label{prop:square}\status{proved}
+Let a positive solution for a prime $p$ lie on a conic $(n : s : c)$ whose discriminant $D = e^2$ is a non-zero
+square and with $E \ne 0$. Then $n > 0.26\sqrt p$ or $p \mid G$; in the second case $n > (p/4)^{1/3}$.
+\end{proposition}
+\begin{proof}
+Here $G > 0$, so $E = s^3 + 4c^3 - n^3 < 3n^3$ and $E > -n^3$, hence $|E| < 3n^3$. From $0 < w < p/n$ and
+$0 < G < 4n^3$, $X = Gw - 6n^2p$ satisfies $-6n^2p < X < -2n^2p$. By \eqref{eq:pell},
+$(X + ed)(X - ed) = 12nEp^2$. If $p$ divides both factors then $p \mid X$, so $p \mid Gw$, so $p \mid G$ since
+$0 < w < p$; then $4n^3 > G \ge p$. Otherwise $p^2$ divides one factor, say $X + ed = p^2t$ with $t \ne 0$, and
+$X - ed = 12nE/t$. Then
+\[ 12n^2p > 2|X| = |p^2t + 12nE/t| \ \ge\ p^2 - 12n|E| \ >\ p^2 - 36n^4 , \]
+and this is impossible if $n \le 0.26\sqrt p$, since then $12n^2p + 36n^4 \le 0.975\,p^2$.
+\end{proof}
+
+Such conics pass through rational points with $k = 0$, and on them $k$ is a product of two linear forms of the
+parameters, so $k$ runs through arithmetic progressions; this made them look promising. The proposition shows that a
+fixed conic of this kind reaches only finitely many primes. Among the $240\,480$ solutions for $p < 10^4$ only $47$ lie
+on such a conic, all with $n \ge 0.99\sqrt p$; their number per prime falls from $0.061$ below $10^3$ to $0.025$
+between $6000$ and $10^4$.
+
+\section{Exact identities}\label{sec:identities}
+
+\subsection{The toric family}
+\begin{lemma}\label{lem:toric}\status{Lean}
+Let $A, B, C, t$ be integers with $ABC = 9t^3$. For all integers $a, b$, with $k = Aa^2 + Bab + Cb^2$,
+\[ k^3 = (Aa^2 - Bab + Cb^2)^3 + (-Aa^2 + Bab + Cb^2)^3 + (Aa^2 + Bab - Cb^2)^3 + (6tab)^3 . \]
+All four terms are positive when $a, b, t > 0$ and $Aa^2$, $Bab$, $Cb^2$ satisfy the three strict triangle
+inequalities.
+\end{lemma}
+\begin{proof}
+For all $P, Q, R$ one has $(P+Q+R)^3 = (P-Q+R)^3 + (-P+Q+R)^3 + (P+Q-R)^3 + 24PQR$; take $P = Aa^2$, $Q = Bab$,
+$R = Cb^2$, so that $24PQR = 216t^3a^3b^3$.
+\end{proof}
+
+The first three terms sum to $k$: these are exactly the solutions with three terms summing to $k$, and
+$3(x_1 + x_2)(x_2 + x_3)(x_3 + x_1) = (6tab)^3$, because
+$k^3 - x_1^3 - x_2^3 - x_3^3 = 3(x_1+x_2)(x_2+x_3)(x_3+x_1)$ whenever $x_1 + x_2 + x_3 = k$. Examples for primes
+$\equiv 2 \pmod 3$: $773 = 3\cdot 10^2 + 10\cdot 11 + 3\cdot 11^2$ gives $773^3 = 553^3 + 173^3 + 47^3 + 660^3$, and
+$1607 = 8\cdot 7^2 + 9\cdot 7\cdot 9 + 8\cdot 9^2$ gives $1607^3 = 473^3 + 823^3 + 311^3 + 1512^3$.
+
+The case $(A, B, C, t) = (1, 3, 3, 1)$ is, after $x = a + b$, $y = b$, the \emph{Eisenstein identity}
+\begin{equation}\label{eq:eisenstein}
+ (x^2 + xy + y^2)^3 = (x^2 - 5xy + 7y^2)^3 + (-x^2 + 5xy - y^2)^3 + (x^2 + xy - 5y^2)^3 + (6y(x - y))^3 ,
+\end{equation}
+whose four terms are positive when $0.2087 < y/x < 0.5583$. It covers the primes $p = x^2 + xy + y^2$ whose angle lies in
+a window: $38.0\%$ of the primes $\equiv 1 \pmod 3$, density $0.1902$ among all primes (Section~\ref{sec:densities}).
+For instance $79^3 = 7^3 + 47^3 + 25^3 + 72^3$.
+
+The subfamily $(A, B, C, t) = (1, 9v^3, w^3, vw)$, of discriminant $81v^6 - 4w^3$, meets infinitely many imaginary
+quadratic fields; it is the one used for the density theorem (Section~\ref{sec:family}).
+
+\subsection{Two terms summing to $p$}
+\begin{proposition}\label{prop:twoterms}\status{proved; checked both ways for $p < 10^4$}
+If $p \equiv 2 \pmod 3$, no solution for $p$ has two terms summing to $p$. Let $p = \N(\pi) \equiv 1 \pmod 3$, let
+$n, s \ge 1$ be coprime with $3 \nmid s$, and let $\rho \in \Z[\omega]$ satisfy $\N(\rho) = 3n(s^3 + 3n^3)$ and
+\begin{equation}\label{eq:cong}
+ \pi\rho + 3n^2\,\bar\omega\,\bar\pi \equiv 0 \pmod{s^2}.
+\end{equation}
+Put $\lambda = (\pi\rho + 3n^2\bar\omega\bar\pi)/s^2$, $y + z\omega = \pi\lambda$, $a = s\N(\lambda)/(3n)$ and $b = p - a$.
+Then $a$ is an integer and $a^3 + b^3 + y^3 + z^3 = p^3$. Conversely every solution with two terms summing to $p$
+arises in this way, with $(n : s) = (b : y + z)$.
+\end{proposition}
+\begin{proof}[Sketch]
+If $a + b = p$ then $y^3 + z^3 = 3pab$, so $(y + z)(y + z\omega)(y + z\bar\omega) = 3pab$. One has $y + z \ne p$ (else
+$3 \mid p^2$), so exactly one of $\pi, \bar\pi$ divides $y + z\omega$; for $p \equiv 2 \pmod 3$, $p$ is inert and would
+divide $y + z$ and $y + z\omega$, hence $y$ and $z$, which is impossible as $y, z < p$. Write $y + z\omega = \pi\lambda$.
+Then $3ab = (y + z)\N(\lambda)$, and with $b = nw$, $y + z = sw$ this reads
+$s^2\N(\lambda) + 3n^2 L(\lambda) = 3nsp$, where $L(\lambda) = -\operatorname{Tr}(\omega\pi\lambda)$. Completing the norm
+gives $\N(s^2\lambda - 3n^2\bar\omega\bar\pi) = 3np(s^3 + 3n^3)$, and the element on the left is $\pi\rho$. Finally $a$
+is a rational root of $3T^2 - 3pT + (y + z)\N(\lambda)$, whose denominator can only be $1$.
+\end{proof}
+
+These solutions are the conics with $n = c$, all of field $\Q(\sqrt{-3})$. Condition \eqref{eq:cong} fixes
+$\bar\pi/\pi$ modulo $s^2$, roughly one class in $s^2$; positivity depends only on the angle of $\pi$. The correspondence
+was checked in both directions on all $3476$ oriented solutions with two terms summing to $p$, for the primes
+$p \equiv 1 \pmod 3$ below $10^4$.
+
+\subsection{Identities over $\Z[\omega]$}
+For $s = 1$ condition \eqref{eq:cong} is empty, so each $n$ such that $3n(1 + 3n^3)$ is a norm from $\Z[\omega]$ gives
+an identity valid for all integers $u, v$, with $p = \N(u + v\omega)$. This happens for
+$n = 1, 4, 9, 13, 16, 25, 36, 48, 49$ among $n \le 60$; $n = 1$ is \eqref{eq:eisenstein}. For instance
+\status{Lean}
+\begin{align*}
+(u^2 - uv + v^2)^3 &= (601u^2 - 1153uv + 553v^2)^3 + (-600u^2 + 1152uv - 552v^2)^3 \\
+ &\quad + (-52u^2 + 148uv - 94v^2)^3 + (-98u^2 + 140uv - 44v^2)^3 ,\\
+(u^2 - uv + v^2)^3 &= (6643u^2 - 13123uv + 6481v^2)^3 + (-6642u^2 + 13122uv - 6480v^2)^3 \\
+ &\quad + (-249u^2 + 735uv - 483v^2)^3 + (-489u^2 + 723uv - 237v^2)^3 ,
+\end{align*}
+giving for instance $601^3 = 1 + 52^3 + 98^3 + 600^3$, $2503^3 = 7^3 + 118^3 + 506^3 + 2496^3$ and
+$2269^3 = 1 + 3^3 + 249^3 + 2268^3$. The identity for $n$ reaches the primes with $a/p$ between $1/(12n^3)$ and
+$1/(3n^3)$: $1.7\%$ of the primes $\equiv 1 \pmod 3$ for $n = 4$, $0.15\%$ for $n = 9$. Together the identities with
+$n \le 60$ reach $39.98\%$ of the primes $\equiv 1 \pmod 3$, against $38.03\%$ for $n = 1$ alone.
+
+\subsection{What exact identities cannot do}
+\begin{proposition}\label{prop:unitdir}\status{proved}
+Let $x_1, \dots, x_4$ be integral binary quadratic forms with $x_1^3 + x_2^3 + x_3^3 + x_4^3 = \N(u, v)^3$, all
+positive on an open cone $K \subset \mathbb{R}^2$. Then no direction $e \in \Z^2$ with $\N(e) = 1$ lies in the closure of
+$K$. Consequently any finite set of exact identities of this kind misses a set of primes $\equiv 1 \pmod 3$ of positive
+density.
+\end{proposition}
+\begin{proof}
+Suppose $e$ lies in $\overline K$. Then the $x_i(e) \ge 0$ are integers whose cubes sum to $1$, so, say, $x_1(e) = 1$ and
+$x_j(e) = 0$ for $j \ge 2$. For $f$ pointing into $K$, $x_j(e + \tau f) = O(\tau)$ for $j \ge 2$, hence
+$x_1(e + \tau f)^3 = \N(e + \tau f)^3 - O(\tau^3)$ and $x_1(e + \tau f) - \N(e + \tau f) = O(\tau^3)$. This is a
+polynomial of degree at most $2$ in $\tau$, so it vanishes; as $f$ ranges over an open set, $x_1 = \N$ identically.
+Then $x_2^3 + x_3^3 + x_4^3 = 0$ on $K$, contradicting positivity. For the consequence: the union of finitely many
+closed cones avoiding the six unit directions misses an open neighbourhood of each, and by Hecke's theorem the
+primes whose prime element has its angle in such a neighbourhood have positive density.
+\end{proof}
+
+The same argument applies at any direction $e$ for which $\N(e)$ is not a term. This says nothing about conics with a
+congruence condition such as \eqref{eq:cong}, nor about infinite sets of identities; the density theorem uses an
+infinite set.
+
+\subsection{Densities}\label{sec:densities}\status{computed}
+A definite conic reaches a prime $p$ according to the splitting of $p$ in a ring class field of $\Q(\sqrt D)$ and to
+the angle of a prime element above $p$ (Section~\ref{sec:fast}), so the set of primes it reaches has a density, given
+by Hecke's theorem. Checked instances:
+
+\begin{center}\small
+\begin{tabular}{>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{3.9cm}>{\raggedright\arraybackslash}p{2.1cm}>{\raggedright\arraybackslash}p{3.3cm}}
+\toprule
+family & primes reached & predicted density & observed\\
+\midrule
+Eisenstein identity \eqref{eq:eisenstein} & angle in $(9.295^\circ, 20.705^\circ)$ & $0.1902$ & $0.1899$ for $p < 2\cdot 10^5$\\
+identities over $\Z[\omega]$, $n \le 60$ & union of windows & $0.1999$ & --\\
+conics $n = c$, $n, s \le 40$ & Haar measure of \eqref{eq:cong} & $0.292 \pm 0.002$ & $0.289$ for $5\cdot10^4 < p < 4\cdot10^5$\\
+$3a^2 + ab + 3b^2$, $0.847 < a/b < 1.181$ & discriminant $-35$, window $8.00^\circ$ & $0.0111$ & $0.0109$ for $p < 2\cdot 10^6$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent The last line is a set of positive density inside the primes $\equiv 2 \pmod 3$, for which no solution has two
+terms summing to $p$. Below $10^4$ the toric identities reach $83\%$ of the primes $\equiv 1$ and $72\%$ of the primes
+$\equiv 2 \pmod 3$.
+
+\section{The density-one theorem: statement and the family}\label{sec:family}
+
+\begin{theorem}\label{thm:main}\status{outline}
+The set of primes $p \in \T$ has density $1$.
+\end{theorem}
+
+\begin{corollary}\label{cor:main}
+For every $\varepsilon > 0$,
+\[ \#\{k \le x : k \notin \T\} = O_\varepsilon\bigl(x (\log x)^{-1+\varepsilon}\bigr). \]
+\end{corollary}
+
+\begin{corollary}\label{cor:three}
+For a set of primes $p$ of density $1$ there are positive integers $a, b, c$ with
+\[ a + b + c = p \qquad\text{and}\qquad 3(a+b)(b+c)(c+a) \text{ a perfect cube.} \]
+\end{corollary}
+
+Indeed $p^3 - a^3 - b^3 - c^3 = 3(a+b)(b+c)(c+a)$ when $a + b + c = p$, and the solutions produced by the proof of
+Theorem~\ref{thm:main} come from Lemma~\ref{lem:toric}, in which the first three terms sum to $p$.
+
+Sections~\ref{sec:family}--\ref{sec:corproof} contain the proof. It uses only Hecke's equidistribution theorem for
+prime ideals (with Gr\"ossencharaktere, in quadratic and biquadratic fields), the class number formula, and elementary
+counting. Its quantitative inputs were checked numerically (Section~\ref{sec:checks}), but the whole has not been read
+by a specialist.
+
+The family is the subfamily $(A, B, C, t) = (1, 9v^3, w^3, vw)$ of Lemma~\ref{lem:toric} \status{Lean}:
+for integers $v, w, a, b$ and $k = a^2 + 9v^3ab + w^3b^2$,
+\[ k^3 = (a^2 - 9v^3ab + w^3b^2)^3 + (-a^2 + 9v^3ab + w^3b^2)^3 + (a^2 + 9v^3ab - w^3b^2)^3 + (6vwab)^3 . \]
+
+For integers $v, w \ge 1$ put
+\[ f_{v,w}(a,b) = a^2 + 9v^3ab + w^3b^2, \qquad \Delta_{v,w} = 81v^6 - 4w^3, \qquad \lambda = w/v^2, \]
+and let $E_{v,w}$ be the set of primes $p$ such that $p = f_{v,w}(a,b)$ for some integers $a, b \ge 1$ with
+\begin{equation}\label{eq:cone}
+ a^2 < 9v^3ab + w^3b^2 \qquad\text{and}\qquad w^3b^2 < a^2 + 9v^3ab .
+\end{equation}
+
+\begin{lemma}\label{lem:term}
+If $\Delta_{v,w} < 0$ then $E_{v,w} \subset \T$.
+\end{lemma}
+\begin{proof}
+In Lemma~\ref{lem:toric} with $(A,B,C,t) = (1, 9v^3, w^3, vw)$ the fourth term is positive since
+$a, b, v, w \ge 1$; the second and third are positive by \eqref{eq:cone}; the first is $a^2 - 9v^3ab + w^3b^2$, a quadratic form of discriminant $\Delta_{v,w} < 0$, hence
+positive.
+\end{proof}
+
+We say that $(v,w)$ is \emph{admissible} if
+\begin{equation}\label{eq:adm}
+ \gcd(v,w) = 1, \qquad 3v^2 \le w \le 4v^2, \qquad \Delta_{v,w} \text{ is odd and squarefree.}
+\end{equation}
+Then $v$ is odd, $4w^3 \in [108v^6, 256v^6]$, so
+\begin{equation}\label{eq:size}
+ 27\,v^6 \le |\Delta_{v,w}| \le 175\,v^6, \qquad \Delta_{v,w} < 0, \qquad \Delta_{v,w} \equiv 1 \pmod 4 .
+\end{equation}
+Hence $\Delta = \Delta_{v,w}$ is a fundamental discriminant with $|\Delta| \ge 27$. Let $K = \Q(\sqrt{\Delta})$, embedded
+in $\C$ with $\sqrt\Delta = i\sqrt{|\Delta|}$. Its ring of integers is $\Z[\tau]$ with
+$\tau = (9v^3 + \sqrt\Delta)/2$, its units are $\pm 1$, and
+\begin{equation}\label{eq:norm}
+ f_{v,w}(a,b) = \N(a + b\tau) .
+\end{equation}
+
+\begin{lemma}\label{lem:angle}
+Let $(v,w)$ be admissible. Define $0 < \varphi_+ < \varphi_- < \pi/4$ by
+\[ \tan\varphi_- = \frac{\sqrt{4\lambda^3 - 81}}{\sqrt{4\lambda^3 + 81}}, \qquad
+   \tan\varphi_+ = \frac{\sqrt{4\lambda^3 - 81}}{18 + \sqrt{4\lambda^3 + 81}} , \]
+and put $I = (\varphi_+, \varphi_-)$, $\theta(\lambda) = \varphi_- - \varphi_+$. For integers $a, b \ge 1$, condition
+\eqref{eq:cone} holds if and only if $\arg(a + b\tau) \in I$. Moreover $\theta$ is continuous and positive on $[3,4]$,
+so $\theta(\lambda) \ge \theta_0 > 0$ there (numerically $\theta_0 = \theta(3) = 0.1991$).
+\end{lemma}
+\begin{proof}
+Put $B = 9v^3$, $C = w^3$, $r = a/b > 0$. The two inequalities \eqref{eq:cone} read $r^2 - Br - C < 0$ and
+$r^2 + Br - C > 0$, that is $r_- < r < r_+$ with $r_\pm = (\pm B + \sqrt{B^2 + 4C})/2$. Since
+$a + b\tau = b\,(r + B/2) + i\,b\sqrt{|\Delta|}/2$ with $b > 0$ and $r + B/2 > 0$, the argument of $a + b\tau$ is
+$\arctan\bigl(\sqrt{|\Delta|}/(2r + B)\bigr)$, a decreasing function of $r$. Finally $\sqrt{|\Delta|} = v^3\sqrt{4\lambda^3 - 81}$,
+$2r_- + B = v^3\sqrt{4\lambda^3 + 81}$ and $2r_+ + B = v^3(18 + \sqrt{4\lambda^3 + 81})$.
+\end{proof}
+
+\section{Hecke's theorem and three consequences}\label{sec:hecke}
+
+\subsection{Hecke's theorem}
+Let $M$ be a number field with embeddings $\sigma : M \to \C$. An \emph{angular Hecke character of conductor $1$}
+is a homomorphism $\Xi$ from the group of fractional ideals of $M$ to the unit circle $S^1$ such that, for some
+integers $k_\sigma$ and all $\alpha \in M^\times$,
+\[ \Xi\bigl((\alpha)\bigr) = \prod_{\sigma} \Bigl(\frac{\sigma(\alpha)}{|\sigma(\alpha)|}\Bigr)^{k_\sigma}. \]
+Characters of the class group are the case $k_\sigma = 0$.
+
+\begin{theoremH}[Hecke \cite{Hecke}; see also \cite{Lang}, Chapter XV]
+If $\Xi$ is an angular Hecke character of conductor $1$ of $M$ and $\Xi$ is not the trivial character, then
+\[ \sum_{\N\fP \le x} \Xi(\fP) = o\Bigl(\frac{x}{\log x}\Bigr) \qquad (x \to \infty), \]
+the sum being over prime ideals. For the trivial character the sum is $\sim x/\log x$.
+\end{theoremH}
+
+Prime ideals of degree $\ge 2$ over $\Q$ with norm $\le x$ number $O(\sqrt{x})$, so both statements hold with the
+sum restricted to primes of degree $1$.
+
+\subsection{One field}
+Let $K \subset \C$ be an imaginary quadratic field with fundamental discriminant $\Delta$, $|\Delta| > 4$, class
+group $\Cl_K$ of order $h$. On principal ideals put $\xi_0((\alpha)) = (\alpha/|\alpha|)^2$; this is well defined since
+the units are $\pm 1$. As $S^1$ is a divisible group, $\xi_0$ extends to a homomorphism $\xi_K$ from the group of
+ideals to $S^1$; we fix one. The angular Hecke characters $\chi\,\xi_K^{\,k}$ ($\chi$ a character of $\Cl_K$,
+$k \in \Z$) are pairwise distinct, and they are exactly the characters of the compact group
+$G_K = \Cl_K \times S^1$ composed with
+\[ \gamma_K(\fa) = \bigl([\fa],\ \xi_K(\fa)\bigr) . \]
+By Theorem H and Weyl's criterion, the points $\gamma_K(\fp)$, for $\fp$ a prime of degree $1$ ordered by norm, are
+equidistributed in $G_K$ for the Haar probability measure $\mu_K$.
+
+For a finite union of open arcs $\Omega \subset S^1$ with $\overline{\Omega} = \Omega$ (stable under complex conjugation), let
+$A = \{1\} \times \Omega \subset G_K$ and let $E_K(\Omega)$ be the set of primes $p$ that split in $K$ as $\fp\bar\fp$
+with $\gamma_K(\fp) \in A$. This does not depend on the choice of $\fp$: if $\fp = (\pi)$ is principal then
+$\bar\fp = (\bar\pi)$ and $\xi_K(\bar\fp)$ is the complex conjugate of $\xi_K(\fp)$. Each split prime $p \le x$
+corresponds to two primes of degree $1$ and norm $\le x$, so
+\begin{equation}\label{eq:onefield}
+ \dens E_K(\Omega) = \tfrac12\,\mu_K(A) = \frac{|\Omega|}{4\pi h},
+\end{equation}
+where $|\Omega|$ is the length of $\Omega$ (the boundary of $A$ is finite, hence of measure $0$).
+
+\begin{lemma}\label{lem:density}
+Let $(v,w)$ be admissible, $K = \Q(\sqrt{\Delta_{v,w}})$, and
+$\Omega_{v,w} = \{e^{i t} : t \in 2I \cup (-2I)\}$ with $I$ as in Lemma~\ref{lem:angle}. Then $E_{v,w}$ and
+$E_K(\Omega_{v,w})$ differ by finitely many primes, and
+\[ \dens E_{v,w} = \frac{\theta(\lambda)}{\pi\, h(\Delta_{v,w})} . \]
+\end{lemma}
+\begin{proof}
+Let $p \nmid \Delta$. By \eqref{eq:norm} and Lemma~\ref{lem:angle}, $p \in E_{v,w}$ if and only if there is
+$\alpha = a + b\tau$ with $\N(\alpha) = p$, $a, b \ge 1$ and $\arg\alpha \in I$. Since $I \subset (0, \pi/2)$, any
+$\alpha \in \Z[\tau]$ with $\arg\alpha \in I$ has $b > 0$ and $a/b > r_- > 0$, so the conditions $a, b \ge 1$ are
+automatic. An element of norm $p$ exists if and only if $p = \fp\bar\fp$ with $\fp = (\pi)$ principal, and then the
+elements of norm $p$ are $\pm\pi, \pm\bar\pi$, with arguments $\varphi, \varphi + \pi, -\varphi, -\varphi + \pi$ modulo
+$2\pi$, where $\varphi = \arg\pi$. One of them lies in $I$ modulo $2\pi$ if and only if $2\varphi \in 2I \cup (-2I)$
+modulo $2\pi$, that is $\xi_K(\fp) = e^{2i\varphi} \in \Omega_{v,w}$. The arcs $2I$ and $-2I$ are disjoint because
+$2I \subset (0, \pi/2)$, so $|\Omega_{v,w}| = 4\theta(\lambda)$, and \eqref{eq:onefield} gives the density.
+\end{proof}
+
+\subsection{Two fields}
+
+\begin{lemma}\label{lem:two}
+Let $K \ne K'$ be imaginary quadratic fields with fundamental discriminants $\Delta, \Delta'$ of absolute value $> 4$,
+let $H, H'$ be their Hilbert class fields and $J = [H \cap H' : \Q]$. Let $\Omega, \Omega'$ be finite unions of open arcs
+of $S^1$, stable under complex conjugation. Then $E_K(\Omega) \cap E_{K'}(\Omega')$ has a density, and
+\[ \dens\bigl(E_K(\Omega) \cap E_{K'}(\Omega')\bigr) \le J \cdot \dens E_K(\Omega) \cdot \dens E_{K'}(\Omega'), \]
+with equality if $J = 1$.
+\end{lemma}
+\begin{proof}
+Let $M = KK'$, a biquadratic field with two complex places, and fix an embedding $M \subset \C$ extending those of $K$
+and $K'$. Write $\Gal(M/K) = \{1, \sigma\}$ and $\Gal(M/K') = \{1, \sigma'\}$; then $\sigma\sigma'$ is the complex
+conjugation of $M$. A prime $p$ lies in $E_K(\Omega) \cap E_{K'}(\Omega')$ only if it splits completely in $M$; it then
+has four primes $\fP$ of degree $1$ above it, with $\N_{M/K}\fP = \fP \cap K$ and $\N_{M/K'}\fP = \fP \cap K'$, and by
+the stability under conjugation either all four or none satisfy
+\begin{equation}\label{eq:pair}
+ \bigl(\gamma_K(\N_{M/K}\fP),\ \gamma_{K'}(\N_{M/K'}\fP)\bigr) \in A \times A' , \qquad A = \{1\}\times\Omega,\ A' = \{1\}\times\Omega' .
+\end{equation}
+
+\emph{Step 1: the characters.} A character of $G_K \times G_{K'}$ composed with the map in \eqref{eq:pair} is
+\[ \Psi = (\chi\,\xi_K^{\,k}) \circ \N_{M/K} \cdot (\chi'\,\xi_{K'}^{\,k'}) \circ \N_{M/K'} , \]
+an angular Hecke character of conductor $1$ of $M$. We determine when $\Psi$ is trivial. For $\alpha \in M^\times$ put
+$z_1 = \alpha$, $z_2 = \sigma(\alpha)$ (as complex numbers). Then $\N_{M/K}\alpha = z_1z_2$, and
+$\N_{M/K'}\alpha = \alpha\,\sigma'(\alpha) = z_1\bar z_2$ because $\sigma' = (\sigma\sigma')\sigma$. Hence
+\[ \Psi\bigl((\alpha)\bigr) = \Bigl(\frac{z_1z_2}{|z_1z_2|}\Bigr)^{2k} \Bigl(\frac{z_1\bar z_2}{|z_1z_2|}\Bigr)^{2k'}
+   = u_1^{\,2(k+k')}\,u_2^{\,2(k-k')}, \qquad u_j = z_j/|z_j| . \]
+The image of $M$ under $\alpha \mapsto (z_1, z_2)$ is dense in $\C^2$, so if $\Psi$ is trivial then $k + k' = k - k' = 0$,
+that is $k = k' = 0$. In that case $\Psi = \chi\circ\N_{M/K} \cdot \chi'\circ\N_{M/K'}$ is a class group character of $M$.
+Identify $\chi$ with a character of $\Gal(H/K)$ and $\chi'$ with a character of $\Gal(H'/K')$ by the Artin map. By
+the compatibility of the Artin map with norms, $\Psi$ corresponds to the character
+$g \mapsto \chi(g|_H)\,\chi'(g|_{H'})$ of $\Gal(HH'/M)$ (note that $M \subset HH'$), and $\Psi$ is trivial if and only
+if this character is. The restriction map
+\[ \Gal(HH'/M) \longrightarrow \Gal(H/K) \times \Gal(H'/K') \]
+is injective, and $[HH' : M] = [H:\Q][H':\Q]/(4J) = hh'/J$. Therefore the set $T$ of pairs
+$(\chi\xi_K^{\,k}, \chi'\xi_{K'}^{\,k'})$ with $\Psi$ trivial is a group of order exactly $J$, contained in $k = k' = 0$.
+
+\emph{Step 2: the joint law.} Let $\Gamma \subset G_K \times G_{K'}$ be the closed subgroup on which all elements of $T$
+are trivial; it has index $J$, and the characters of $G_K \times G_{K'}$ trivial on $\Gamma$ are exactly the elements
+of $T$. By Step 1 and Theorem~H, the average over the primes $\fP$ of degree $1$ of a character composed with the map
+in \eqref{eq:pair} tends to $1$ if the character lies in $T$ and to $0$ otherwise, which is its integral for the
+Haar probability measure $\mu_\Gamma$ of $\Gamma$. By the Weyl criterion the points in \eqref{eq:pair} are
+equidistributed for $\mu_\Gamma$. Since $\mu_K \times \mu_{K'}$ is the average of the $J$ translates of $\mu_\Gamma$
+by coset representatives, $\mu_\Gamma \le J \cdot \mu_K \times \mu_{K'}$ as measures. The boundary of $A \times A'$ has
+$\mu_K\times\mu_{K'}$-measure $0$, hence $\mu_\Gamma$-measure $0$, so
+\[ \dens\bigl(E_K(\Omega) \cap E_{K'}(\Omega')\bigr) = \tfrac14\,\mu_\Gamma(A \times A') \le \tfrac{J}{4}\,\mu_K(A)\,\mu_{K'}(A'), \]
+and the right-hand side is $J \dens E_K(\Omega)\dens E_{K'}(\Omega')$ by \eqref{eq:onefield}. If $J = 1$ then
+$\Gamma = G_K \times G_{K'}$ and equality holds.
+\end{proof}
+
+\begin{lemma}\label{lem:J}
+In Lemma~\ref{lem:two}, suppose $\Delta$ and $\Delta'$ are odd and let $g = \gcd(\Delta, \Delta')$. Then
+$J \le 2^{\omega(g)}$. In particular $J = 1$ if $\gcd(\Delta, \Delta') = 1$.
+\end{lemma}
+\begin{proof}
+$H$ is Galois over $\Q$, and $\Gal(H/\Q)$ is the semidirect product of $\Gal(H/K) \cong \Cl_K$ by the group of order $2$
+generated by complex conjugation $c$, which acts on $\Gal(H/K)$ by inversion (\cite{Cox}, Lemma~9.3). Consequently
+every element of $\Gal(H/\Q)$ outside $\Gal(H/K)$ has order $2$ and acts on $\Gal(H/K)$ by inversion; the commutator
+subgroup is the group of squares of $\Gal(H/K)$; and every abelian quotient of $\Gal(H/\Q)$ has exponent $2$. The
+same holds for $H'$.
+
+Let $N = H \cap H'$, Galois over $\Q$ with group $\Gamma_N$. We claim $\Gamma_N$ is abelian. Let
+$A = \Gal(N/N\cap K)$ and $A' = \Gal(N/N \cap K')$, the images of $\Gal(H/K)$ and $\Gal(H'/K')$; they are abelian, and
+every element of $\Gamma_N$ outside $A$ (resp.\ $A'$) has order at most $2$ and inverts $A$ (resp.\ $A'$). If
+$K \not\subset N$ or $K' \not\subset N$ then $A$ or $A'$ is all of $\Gamma_N$. Otherwise $A \ne A'$ have index $2$.
+Take $x \in A' \setminus A$ and $x' \in A \setminus A'$. For $y \in A \cap A'$ we have $xyx^{-1} = y^{-1}$ because $x$
+inverts $A$, and $xyx^{-1} = y$ because $A'$ is abelian; so $y^2 = 1$. Thus $A$ is generated by the elementary abelian
+$2$-group $A \cap A'$ and the involution $x'$, so $A$ has exponent $2$ and $x$, which inverts $A$, centralises it.
+Hence $\Gamma_N = A \cup xA$ is abelian.
+
+Therefore $N$ is an abelian extension of $\Q$ of exponent $2$: $N = \Q(\sqrt{d_1}, \dots, \sqrt{d_r})$ with $[N:\Q] = 2^r$.
+Now $H/\Q$ is unramified outside the primes dividing $\Delta$, and $H'/\Q$ outside those dividing $\Delta'$, so $N$ is
+unramified outside the primes dividing $g$, which are odd. The quadratic fields unramified outside a set of $m$ odd
+primes are the $\Q(\sqrt{d})$ with $d \ne 1$ a product of numbers $q^* = (-1)^{(q-1)/2}q$ for $q$ in the set; there are
+$2^m - 1$ of them. As $N$ has $2^r - 1$ quadratic subfields, $r \le \omega(g)$.
+\end{proof}
+
+\subsection{Class numbers}
+\begin{lemma}\label{lem:h}
+For a fundamental discriminant $\Delta \le -27$, $h(\Delta) \le \sqrt{|\Delta|}\,\log|\Delta|$.
+\end{lemma}
+\begin{proof}
+By Dirichlet's formula $h(\Delta) = \sqrt{|\Delta|}\,L(1,\chi_\Delta)/\pi$. With $q = |\Delta|$,
+$\sum_{n \le q}\chi_\Delta(n)/n \le 1 + \log q$, and by partial summation
+$\bigl|\sum_{n > q}\chi_\Delta(n)/n\bigr| \le \tfrac12$, since the sums of $\chi_\Delta$ over intervals are at most $q/2$
+in absolute value. So $L(1,\chi_\Delta) \le 2 + \log q \le \pi \log q$.
+\end{proof}
+
+\section{Counting}\label{sec:counting}
+
+For $V \ge 1$ let
+\[ B(V) = \{(v,w) \in \Z^2 : V < v \le 2V,\ 3v^2 \le w \le 4v^2\}, \qquad |B(V)| = \tfrac73V^3 + O(V^2). \]
+For $(v,w) \in B(V)$, by \eqref{eq:size}, $27V^6 < |\Delta_{v,w}| \le 11200\,V^6$.
+
+\begin{lemma}\label{lem:lattice}
+Let $\Lambda \subset \Z^2$ be a lattice of determinant $d$ and $R \subset \mathbb{R}^2$ a convex set, symmetric about $0$, of
+area $\mathcal{A}$. The number of pairs $\pm P$ of primitive vectors of $\Z^2$ lying in $\Lambda \cap R$ is at most
+$\mathcal{A}/d + 1$.
+\end{lemma}
+\begin{proof}
+Choose one vector in each pair, in the closed upper half-plane, and order them by argument: $P_1, \dots, P_n$. Distinct primitive
+vectors in a half-plane are not proportional, so $|\det(P_i, P_{i+1})|$ is a positive multiple of $d$ and the
+triangle $0P_iP_{i+1}$ has area $\ge d/2$. These $n-1$ triangles have disjoint interiors and lie in the upper half of
+$R$, of area $\mathcal{A}/2$.
+\end{proof}
+
+For a prime $q$ let $\rho(q)$ be the number of $(v,w)$ modulo $q$ with $q \mid \Delta_{v,w}$. Then $\rho(2) = 2$,
+$\rho(3) = 3$ and $\rho(q) \le 3q$ for $q \ge 5$ (for $v \not\equiv 0$ the congruence $w^3 \equiv 81v^6/4$ has at most
+three solutions; for $v \equiv 0$ it forces $w \equiv 0$). Put
+\[ \kappa_z = \prod_{q \le z}\Bigl(1 - \frac{\rho(q)}{q^2}\Bigr) \ \ge\ \frac13\prod_{5 \le q \le z}\Bigl(1 - \frac3q\Bigr) \ \ge\ \frac{c}{(\log z)^3} \]
+by Mertens' theorem. For $z \ge 5$ let $S_z(V)$ be the set of admissible $(v,w) \in B(V)$ such that $\Delta_{v,w}$ has
+no prime factor $\le z$.
+
+\begin{lemma}\label{lem:sift}
+There is an absolute $z_0$ such that for $z \ge z_0$ and $V \ge V_0(z)$ we have $|S_z(V)| \ge \kappa_z V^3$.
+\end{lemma}
+\begin{proof}
+\emph{Step 1.} Let $Q = \prod_{q \le z} q$. Whether $\gcd(\Delta_{v,w}, Q) = 1$ depends only on $(v,w)$ modulo $Q$, and
+by the Chinese remainder theorem it holds for $Q^2\kappa_z$ residue classes. Each class contains
+$\tfrac73V^3/Q^2 + O(V^2/Q)$ points of $B(V)$. So the number of $(v,w) \in B(V)$ with $\gcd(\Delta_{v,w},Q) = 1$ is
+$\tfrac73\kappa_zV^3 + O_z(V^2)$. For these, $\Delta_{v,w}$ is odd, and no prime $q \le z$ divides both $v$ and $w$.
+
+\emph{Step 2.} The pairs in $B(V)$ with a common prime factor $q > z$ of $v$ and $w$ number at most
+$\sum_{z < q \le 2V} (V/q + 1)(16V^2/q) \le 48V^3\sum_{q > z}q^{-2} \le 48V^3/(z-1)$.
+
+\emph{Step 3.} Let $\gcd(v,w) = 1$ and $q^2 \mid \Delta_{v,w}$ with $q > z$. Then $q \nmid v$ (otherwise
+$q \mid 4w^3$), and $w^3 \equiv (81/4)v^6 \pmod{q^2}$; a congruence $x^3 \equiv a \pmod{q^2}$ with $q \nmid 3a$ has at
+most three solutions. Also $q^2 \le 11200\,V^6$.
+
+(a) $z < q \le V^{3/2}$. For each $v$ there are at most $3(4V^2/q^2 + 1)$ values of $w$. Summing over $v$ and $q$ gives
+at most $12V^3/(z-1) + 3V^{5/2}$ pairs.
+
+(b) $V^{3/2} < q \le 106\,V^3$. For each of the at most three cube roots $c$ of $81/4$ modulo $q^2$, the vector
+$(v^2, w)$ is a primitive vector of $\Z^2$ in the lattice $\{(X,Y) : Y \equiv cX \pmod{q^2}\}$ of determinant $q^2$,
+and in the rectangle $|X| \le 4V^2$, $|Y| \le 16V^2$ of area $256V^4$. By Lemma~\ref{lem:lattice} there are at most
+$3(256V^4/q^2 + 1)$ such pairs for each $q$. Summing over the primes $q$ in the range, and using Chebyshev's bound
+$\pi(t) \le 2t/\log t$, gives at most $768\,V^{5/2} + 3\pi(106V^3) = O(V^3/\log V)$ pairs.
+
+\emph{Conclusion.} $|S_z(V)| \ge \tfrac73\kappa_zV^3 - 60V^3/(z-1) - O_z(V^2) - O(V^3/\log V)$. Since
+$\kappa_z \ge c/(\log z)^3$, we have $\kappa_z \ge 60/(z-1)$ for $z \ge z_0$, and the claim follows for large $V$.
+\end{proof}
+
+\begin{lemma}\label{lem:coinc}
+For every $\varepsilon > 0$, the number of pairs $(v,w) \ne (v',w')$ with $(v,w) \in B(V)$, $3v'^2 \le w' \le 4v'^2$ and
+$\Delta_{v,w} = \Delta_{v',w'}$ is at most $C_\varepsilon V^{2+\varepsilon}$.
+\end{lemma}
+\begin{proof}
+If $v' = v$ then $w' = w$. If $v' \ne v$, then \eqref{eq:size} gives $v' < 1.4\,v$, and
+$4(w - w')(w^2 + ww' + w'^2) = 81(v^6 - v'^6) \ne 0$. For given $v, v'$ and each divisor $e$ of $81(v^6 - v'^6)$
+taken as $w - w'$, the second factor determines $w$ up to two choices. So there are at most
+$4\tau(|81(v^6 - v'^6)|) \le C_\varepsilon V^\varepsilon$ pairs $(w,w')$ for each of the at most $3V^2$ pairs $(v,v')$.
+\end{proof}
+
+For a squarefree $d$ prime to $6$ let $N_d(V)$ be the number of $(v,w) \in B(V)$ with $\gcd(v,w) = 1$ and
+$d \mid \Delta_{v,w}$.
+
+\begin{lemma}\label{lem:Nd}
+$N_d(V) \le 3^{\omega(d)}\,V\,(4V^2/d + 1)$. In particular $N_d(V) \le 8\cdot 3^{\omega(d)}\,V^3/d$ if $d \le 4V^2$.
+\end{lemma}
+\begin{proof}
+As in Step 3 above, $\gcd(v, d) = 1$ and $w^3 \equiv (81/4)v^6 \pmod d$, which for each $v$ leaves at most
+$3^{\omega(d)}$ classes of $w$ modulo $d$, in an interval of length at most $4V^2$.
+\end{proof}
+
+\section{Proof of Theorem \ref{thm:main}}\label{sec:proof}
+
+Fix $z \ge z_0$ and an integer $j_0$ with $2^{j_0} \ge \max(V_0(z), z, 8)$. For $J \ge j_0$ let
+\[ F = F_{z,J} = \bigcup_{j_0 \le j \le J} S_z(2^j), \qquad L = L_J = \sum_{j_0 \le j \le J}\frac1j . \]
+The sets $B(2^j)$ are disjoint. For $f = (v,w) \in F$ write $\Delta_f = \Delta_{v,w}$, $E_f = E_{v,w}$,
+$m_f = \dens E_f$ and
+\[ u_f = \frac{1}{\sqrt{|\Delta_f|}\,\log|\Delta_f|}. \]
+By Lemmas~\ref{lem:density}, \ref{lem:angle} and \ref{lem:h},
+\begin{equation}\label{eq:mf}
+ m_f = \frac{\theta(\lambda)}{\pi h(\Delta_f)} \ \ge\ c_0\,u_f, \qquad c_0 = \theta_0/\pi .
+\end{equation}
+For $f \in B(V)$ with $V \ge 8$, the bounds $27V^6 < |\Delta_f| \le 11200V^6$ give
+\begin{equation}\label{eq:uf}
+ \frac{c_1}{V^3\log V} \le u_f \le \frac{c_2}{V^3\log V}.
+\end{equation}
+Let $\mu = \sum_{f \in F} u_f$. By Lemma~\ref{lem:sift} and \eqref{eq:uf},
+\begin{equation}\label{eq:mu}
+ \mu \ \ge\ \sum_{j_0 \le j \le J} \kappa_z 2^{3j}\cdot\frac{c_1}{2^{3j}\,j\log 2} \ \ge\ c_3\,\kappa_z\,L .
+\end{equation}
+
+For a prime $p$ define
+\[ \mathcal{N}(p) = \sum_{f \in F} a_f\,\mathbf{1}[p \in E_f], \qquad a_f = u_f/m_f . \]
+For a function $\phi$ of the primes write $\langle\phi\rangle = \lim_{x\to\infty}\pi(x)^{-1}\sum_{p \le x}\phi(p)$. All
+the sets $E_f$ and $E_f \cap E_{f'}$ have densities (Lemmas~\ref{lem:density} and \ref{lem:two}; if $\Delta_f = \Delta_{f'}$
+both sets are of the form $E_K(\Omega)$ for the same $K$, and \eqref{eq:onefield} applies to $\Omega \cap \Omega'$). Hence
+$\langle\mathcal{N}\rangle = \sum_f a_fm_f = \mu$, and $\langle(\mathcal{N} - \mu)^2\rangle$ exists and equals
+\[ \mathcal{V} = \sum_{f}a_f^2\,(m_f - m_f^2) + \sum_{f \ne f'}a_fa_{f'}\bigl(\dens(E_f \cap E_{f'}) - m_fm_{f'}\bigr). \]
+If $p \notin \T$ then $p \notin E_f$ for all $f$ by Lemma~\ref{lem:term}, so $\mathcal{N}(p) = 0$ and
+$(\mathcal{N}(p) - \mu)^2/\mu^2 = 1$. Therefore
+\begin{equation}\label{eq:cheb}
+ \limsup_{x \to \infty}\frac{\#\{p \le x : p \notin \T\}}{\pi(x)} \ \le\ \frac{\mathcal{V}}{\mu^2}.
+\end{equation}
+We bound $\mathcal{V} \le D_1 + D_2 + D_4$, where the terms are as follows.
+
+\medskip\noindent\emph{$D_1$: the diagonal.} By \eqref{eq:mf}, $a_f^2m_f = u_f^2/m_f \le u_f/c_0$, so $D_1 \le \mu/c_0$.
+
+\medskip\noindent\emph{$D_2$: pairs $f \ne f'$ with $\Delta_f = \Delta_{f'}$.} Then $u_f = u_{f'}$, and
+$\dens(E_f \cap E_{f'}) \le \min(m_f, m_{f'})$, so
+$a_fa_{f'}\dens(E_f\cap E_{f'}) \le u_fu_{f'}/\max(m_f,m_{f'}) \le u_f/c_0$. By Lemma~\ref{lem:coinc} and \eqref{eq:uf},
+\[ D_2 \le \sum_{j \ge j_0} C_\varepsilon 2^{(2+\varepsilon)j}\cdot\frac{c_2}{c_0\,2^{3j}j\log 2} \le C . \]
+
+\medskip\noindent\emph{Pairs with $\Delta_f \ne \Delta_{f'}$ and $\gcd(\Delta_f, \Delta_{f'}) = 1$.} The fields are distinct
+(distinct fundamental discriminants), and by Lemmas~\ref{lem:density}, \ref{lem:two} and \ref{lem:J} the covariance
+$\dens(E_f \cap E_{f'}) - m_fm_{f'}$ is $0$. These pairs contribute nothing.
+
+\medskip\noindent\emph{$D_4$: pairs with $\Delta_f \ne \Delta_{f'}$ and $g = \gcd(\Delta_f,\Delta_{f'}) > 1$.} By the same
+lemmas $\dens(E_f \cap E_{f'}) \le 2^{\omega(g)}m_fm_{f'}$, so $a_fa_{f'}\dens(E_f \cap E_{f'}) \le 2^{\omega(g)}u_fu_{f'}$.
+Here $g$ is squarefree, not $1$, with all prime factors $> z$; its divisors come in pairs $\{d, g/d\}$ with
+$d < \sqrt g$, hence
+\[ 2^{\omega(g)} = 2 + 2\,\#\{d : d \mid g,\ 1 < d < \sqrt g\} \ \le\ 2\,\#\{q \text{ prime} : q \mid g\} + 2\,\#\{d : d \mid g,\ 1 < d < \sqrt g\}. \]
+By symmetry it suffices to consider $f \in B(V)$, $f' \in B(V')$ with $V \le V'$ (both powers of $2$, at least $z$) and
+to double the result. Recall $\sqrt g \le \sqrt{|\Delta_f|} \le 106V^3$.
+
+(i) \emph{Divisors $1 < d \le 4V^2$} (prime or not). The number of triples $(f, f', d)$ is at most
+$\sum_d N_d(V)N_d(V') \le 64V^3V'^3\sum_d 9^{\omega(d)}d^{-2}$ by Lemma~\ref{lem:Nd}, the sum being over squarefree
+$d > 1$ with all prime factors $> z$. That sum is
+$\prod_{q > z}(1 + 9q^{-2}) - 1 \le \exp(9/(z-1)) - 1 \le 18/(z-1)$ for $z \ge 10$.
+
+(ii) \emph{Primes $q > 4V^2$.} Since $(4V^2)^4 > 11200V^6$ for $V \ge 8$, each $\Delta_f$ has at most three such prime
+factors, and for each, $N_q(V') \le 3V'(4V'^2/q + 1) \le 6V'^3/V^2$. So the number of triples $(f,f',q)$ is at most
+$|B(V)|\cdot 3\cdot 6V'^3/V^2 \le 54\,VV'^3$.
+
+(iii) \emph{Divisors $4V^2 < d < 106V^3$.} Each $\Delta_f$ has at most $\tau(\Delta_f) \le C_\varepsilon V^\varepsilon$
+divisors, and for each, $N_d(V') \le 3^{\omega(d)}V'(4V'^2/d + 1) \le C_\varepsilon V^\varepsilon\cdot 2V'^3/V^2$. So the
+number of triples $(f,f',d)$ is at most $C_\varepsilon V^{1+\varepsilon}V'^3$.
+
+Altogether, with \eqref{eq:uf},
+\[ \sum_{\substack{f \in B(V),\ f' \in B(V')\\ g > 1}} 2^{\omega(g)}u_fu_{f'}
+   \ \le\ \frac{C}{\log V\,\log V'}\Bigl(\frac{1}{z} + \frac{1}{V}\Bigr). \]
+Summing over $V = 2^j \le V' = 2^{j'}$ with $j_0 \le j \le j' \le J$, and using $\sum_{j \ge j_0}2^{-j} \le 2/z$,
+\[ D_4 \le \frac{C\,L^2}{z} + \frac{C\,L}{z}. \]
+
+\medskip\noindent\emph{Conclusion.} By \eqref{eq:cheb}, \eqref{eq:mu} and the bounds for $D_1, D_2, D_4$,
+\[ \limsup_{x\to\infty}\frac{\#\{p \le x : p \notin \T\}}{\pi(x)} \ \le\ \frac{1}{c_0\mu} + \frac{C}{\mu^2} + \frac{C(L^2 + L)}{z\,(c_3\kappa_zL)^2} . \]
+The left-hand side does not depend on $J$. Letting $J \to \infty$, so that $L \to \infty$ and $\mu \to \infty$, it is at
+most $C/(z\kappa_z^2) \le C(\log z)^6/z$. Letting $z \to \infty$ gives $0$. \qed
+
+\section{Proof of Corollary \ref{cor:main}}\label{sec:corproof}
+
+Let $0 < \eta < 1/2$. By the proof above there are $z$ and $J$ such that the set $P = \bigcup_{f \in F_{z,J}}E_f$ of primes,
+all of which lie in $\T$, satisfies $\#\{p \le t : p \in P\} \ge (1 - \eta)\pi(t)$ for $t \ge t_0$. By partial summation
+and the prime number theorem,
+\[ \sum_{p \le x,\ p \in P}\frac1p \ \ge\ (1 - 2\eta)\log\log x - C_\eta . \]
+If $k \notin \T$ then no divisor of $k$ lies in $\T$, so no prime factor of $k$ lies in $P$. Let $\phi$ be the
+indicator function of the integers with no prime factor in $P$; it is multiplicative with values in $\{0,1\}$. By the
+Hall--Tenenbaum inequality for non-negative multiplicative functions (\cite{Tenenbaum}, Chapter III.3; an
+upper-bound sieve gives the same),
+\[ \sum_{k \le x}\phi(k) \ \le\ C\,\frac{x}{\log x}\sum_{k \le x}\frac{\phi(k)}{k}
+   \ \le\ C\,\frac{x}{\log x}\prod_{p \le x,\ p \notin P}\Bigl(1 - \frac1p\Bigr)^{-1}
+   \ \le\ C\,x\,\exp\Bigl(-\sum_{p \le x,\ p \in P}\frac1p\Bigr), \]
+which is $O_\eta\bigl(x(\log x)^{-1+2\eta}\bigr)$. \qed
+
+\begin{remark}
+A much shorter argument gives density zero for the non-terms: the single identity
+$(a^2 + 3ab + 3b^2)^3 = (a^2 - 3ab + 3b^2)^3 + (-a^2 + 3ab + 3b^2)^3 + (a^2 + 3ab - 3b^2)^3 + (6ab)^3$, in the field
+$\Q(\sqrt{-3})$, reaches a set of primes of density $0.1902$ by the one-field statement \eqref{eq:onefield} (adapted to
+the six units), and the argument above then bounds the number of non-terms up to $x$ by $O(x(\log x)^{-0.19})$.
+\end{remark}
+
+\section{Computations}\label{sec:computations}
+
+\subsection{All solutions below $10^4$}\label{sec:allsol}\status{computed}
+For the $1209$ primes $73 \le p < 10^4$ all solutions were listed: $240\,480$ up to order. $R(p) \ge 1$ throughout. The
+prime with fewest solutions is $113$, with a single one up to order: $113^3 = 32^3 + 32^3 + 49^3 + 108^3$; then $109$
+(two) and $149$, $199$ (three).
+
+For $N = p^3$ the local density of the equation at a prime $\ell \ne p$ depends only on the cubic class of $N$, and $p^3$
+is a cube; so the singular series is the same constant $\mathfrak{S} = 1.4296$ for every prime $p$ (density $16/9$ at
+$3$, up to a factor $1 + O(1/p)$ at $\ell = p$). The circle-method heuristic predicts
+$R(p)/p \to \Gamma(4/3)^3\mathfrak{S} = 1.018$. Observed means of $R(p)/p$: $0.947$ ($p < 10^3$), $0.987$ ($10^3$--$3000$),
+$1.001$ ($3000$--$6000$), $1.010$ ($6000$--$10^4$). The standard deviation of $R(p)/p$ is $0.110$ on $10^3$--$3000$
+and $0.0535$ on $6000$--$10^4$, against $\sqrt{24/p} = 0.110$ and $0.055$ for a Poisson number of unordered solutions.
+There is no congruence obstruction: $7^3 = 1 + 1 + 5^3 + 6^3$ and $12^3 = 3^3 + 3^3 + 7^3 + 11^3$ give solutions modulo
+every prime power.
+
+\subsection{The fast solver}\label{sec:fast}\status{proved; validated}
+Let $(n : s : c)$ be definite and write $D = D_0f^2$ with $D_0$ squarefree. By \eqref{eq:pell} a solution for the
+prime $p$ is a pair $(X, d)$ with
+\[ X^2 + |D|\,d^2 = 12nE\,p^2 . \]
+If $p \nmid d$, then $(X/d)^2 \equiv D \pmod{p^2}$, so $p$ splits in $\Q(\sqrt{D_0})$; with $R^2 \equiv D_0 \pmod{p^2}$
+(Tonelli--Shanks, then one Hensel step) and $r = fR$, the pair lies in the lattice $X \equiv \pm r d \pmod{p^2}$. On
+that lattice, writing $(X, d) = i\,(p^2, 0) + j\,(r, 1)$,
+\[ X^2 + |D|\,d^2 = p^2\,q(i, j), \qquad q = \bigl(p^2,\ 2r,\ (r^2 - D)/p^2\bigr), \]
+a positive definite binary form of discriminant $4D$. So the solutions are the representations of the small integer
+$M = 12nE$ by $q$: reduce $q$ by Gauss's algorithm (keeping the transformation matrix), list the few representations
+of $M$ by the reduced form, map them back, and keep those for which $w = (X + 6n^2p)/G$ is an integer with
+$0 < nw < p$, $|d| < sw$ and $d \equiv sw \pmod 2$. Pairs with $p \mid d$ would give $p \mid X$ and hence $p \mid G$
+(Section~\ref{sec:conics}); the solver ignores them, which can only make it miss a solution, never report a wrong one. The cost is $O(\log p)$ operations per conic instead
+of $O(p)$. The argument also shows that the primes reached by a definite conic are those for which the class of the
+square of a prime ideal above $p$, a congruence and an angle lie in a fixed set: a Hecke condition.
+
+The program \texttt{fast.c} implements this in $128$-bit integer arithmetic and re-checks every solution it finds by
+cubing exactly. Validation: on the $861$ primes between $100\,000$ and $110\,000$ and the $4100$ definite conics of
+height at most $20$, it finds exactly the same pairs (prime, conic) as an exhaustive search over $w$: $4415$ pairs on
+$523$ conics, no difference.
+
+\subsection{Verification of H1 up to $10^{11}$}\label{sec:verif}
+\begin{theorem}\label{thm:verif}\status{computed}
+Every prime $73 \le p < 10^{11}$ is a term. Hence every integer $72 \le k < 10^{11}$ is a term of A274334.
+\end{theorem}
+
+The second statement follows from the first by Proposition~\ref{prop:reduction}. The computation:
+
+\begin{center}\small
+\begin{tabular}{lrlll}
+\toprule
+range of $p$ & primes & method & time (8 cores) & largest height needed\\
+\midrule
+$[73, 10^6)$ & $78\,478$ & exhaustive, stored & & \\
+$[10^6, 10^7)$ & $586\,081$ & exhaustive, stored & & \\
+$[10^6, 10^9)$ & $50\,769\,036$ & fast, height $\le 80$ & 4 min & $61$ ($p = 740\,560\,571$)\\
+$[10^9, 10^{10})$ & $404\,204\,977$ & fast, height $\le 80$ & 19 min & $70$ ($p = 9\,953\,142\,359$)\\
+$[10^{10}, 10^{11})$ & $3\,663\,002\,302$ & fast, height $\le 100$ & 3 h 03 & $74$ ($p = 87\,932\,684\,933$)\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent In each range the number of primes treated equals the difference of the values of $\pi(x)$
+($\pi(10^9) = 50\,847\,534$, $\pi(10^{10}) = 455\,052\,511$, $\pi(10^{11}) = 4\,118\,054\,813$), and no prime was left
+unresolved; in total $4\,118\,054\,793$ primes. The conics are tried in a fixed order: the $3429$ definite conics of
+height at most $40$, ranked by decreasing success rate on $26\,032$ primes near $10^8$, then all other definite conics
+of height at most $80$ ($251\,366$ conics), or at most $100$ ($496\,379$ conics in all) for the last range, by
+increasing height. On average the $28$th conic of the list succeeds. The runs are deterministic, so the individual
+solutions above $10^7$ are not stored; the summaries by blocks, with checksums, are. Examples:
+\begin{align*}
+&87\,932\,684\,933^3\\ &\qquad = 78\,235\,168\,566^3 + 54\,181\,421\,621^3 + 11\,056\,415\,757^3 + 34\,382\,103\,483^3 \quad (11 : 74 : 39),\\
+&9\,953\,142\,359^3\\ &\qquad = 9\,526\,135\,562^3 + 3\,521\,544\,455^3 + 199\,514\,776^3 + 4\,270\,067\,970^3 \quad (7 : 61 : 70),\\
+&17\,269\,367^3 = 15\,033\,011^3 + 10\,091\,095^3 + 4\,072\,493^3 + 8\,696\,940^3 \quad (9 : 57 : 35).
+\end{align*}
+Next to $87\,932\,684\,933$, the primes needing height $73$ are $44\,790\,705\,101$ and $57\,617\,086\,889$.
+
+\subsection{Heights}\label{sec:heights}\status{computed; observed}
+$\kappa(p)$ was computed exactly for every prime below $10^6$. Its distribution does not drift:
+
+\begin{center}
+\begin{tabular}{lcccccc}
+\toprule
+range of $p$ & $P(\kappa > 8)$ & $P(\kappa > 12)$ & $P(\kappa > 16)$ & $P(\kappa > 20)$ & $P(\kappa > 25)$ & $\max\kappa$\\
+\midrule
+$10^3$--$10^4$ & 0.166 & 0.064 & 0.023 & 0.0094 & 0.0019 & 29\\
+$10^4$--$10^5$ & 0.173 & 0.048 & 0.014 & 0.0035 & 0.0006 & 29\\
+$10^5$--$3\cdot10^5$ & 0.170 & 0.049 & 0.015 & 0.0038 & 0.0005 & 38\\
+$3\cdot10^5$--$10^6$ & 0.168 & 0.049 & 0.015 & 0.0034 & 0.0006 & 37\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent The least height of a \emph{definite} conic, $\kappa_{\rm def}(p) \ge \kappa(p)$, on samples of about
+$125\,000$ consecutive primes:
+
+\begin{center}
+\begin{tabular}{lrccccccc}
+\toprule
+$p$ from & primes & mean & $P(>8)$ & $P(>12)$ & $P(>16)$ & $P(>20)$ & $P(>30)$ & max\\
+\midrule
+$10^7$ & 123\,481 & 5.68 & 0.2163 & 0.0727 & 0.0236 & 0.0066 & 0.00028 & 49\\
+$10^8$ & 124\,879 & 5.68 & 0.2170 & 0.0721 & 0.0236 & 0.0066 & 0.00027 & 43\\
+$10^9$ & 125\,295 & 5.67 & 0.2140 & 0.0722 & 0.0239 & 0.0071 & 0.00036 & 48\\
+$10^{10}$ & 125\,828 & 5.68 & 0.2152 & 0.0714 & 0.0238 & 0.0074 & 0.00036 & 48\\
+$10^{11}$ & 126\,234 & 5.69 & 0.2164 & 0.0717 & 0.0240 & 0.0072 & 0.00034 & 42\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent Over four orders of magnitude the distribution does not move. This is what Section~\ref{sec:fast} predicts:
+for each $H$ the event $\kappa_{\rm def}(p) > H$ is a condition on finitely many Hecke data, so it has a density
+$d_H$ independent of the size of $p$, and Theorem~\ref{thm:main} implies $d_H \to 0$. The tail is close to
+$\exp(0.7 - 0.28H)$. If it stayed so, the largest $\kappa_{\rm def}$ among the primes below $x$ would be about
+$3.6\log x$: $66$, $74$, $82$ for $x = 10^9, 10^{10}, 10^{11}$, against $61$, $70$, $74$ observed. The observed maxima
+stay below the prediction by a growing margin, so the fitted exponential overestimates the far tail.
+
+\subsection{Decomposition by quadratic fields}\label{sec:fields}\status{observed; partly proved}
+For the $31\,946$ primes $10^5 < p < 5\cdot10^5$ all conics of height at most $20$ through a positive solution were
+listed: $182\,514$ incidences in $638$ fields, none with $p$ inert in the field, as it must be. Let $q_K(H)$ be the
+proportion of primes with a conic of field $K$ and height at most $H$.
+
+\begin{center}
+\small\begin{tabular}{rrcccc}
+\toprule
+$H$ & fields & mean fields per prime & variance & $P(\kappa > H)$ observed & $\prod_K(1 - q_K(H))$\\
+\midrule
+6 & 33 & 1.126 & 0.995 & $0.2998 \pm 0.003$ & 0.3011\\
+8 & 72 & 1.682 & 1.507 & $0.1682 \pm 0.002$ & 0.1709\\
+10 & 112 & 2.248 & 2.023 & $0.0919 \pm 0.002$ & 0.0950\\
+12 & 175 & 2.872 & 2.608 & $0.0487 \pm 0.001$ & 0.0502\\
+16 & 349 & 4.061 & 3.783 & $0.0146 \pm 0.0007$ & 0.0149\\
+20 & 638 & 5.406 & 5.102 & $0.0039 \pm 0.0003$ & 0.0038\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent To the accuracy of the data, $P(\kappa(p) > H) = \prod_K(1 - q_K(H))$: the fields behave as independent
+trials. The largest $q_K(20)$ are $0.360$ for $\Q(\sqrt{-3})$, $0.171$ for $\Q(\sqrt{-14})$, $0.100$ for
+$\Q(\sqrt{-35})$, $0.081$ for $\Q(\sqrt{-7})$. Among the $150$ most frequent fields, the $5688$ pairs with coprime
+discriminants are uncorrelated, while every strongly correlated pair shares a ramified prime, with ratios
+$P(\text{both})/(q_Kq_{K'})$ near $0$, $\tfrac12$ or $2$, as genus theory suggests; for instance $1.57$ for
+$(-7, 7)$, $0.20$ for $(-7, -15)$, $0.00$ for $(-15, 165)$, $2.33$ for $(-15, 1785)$. Independence for coprime
+discriminants is proved in Lemma~\ref{lem:two}; this observation suggested the proof of Theorem~\ref{thm:main}.
+
+\subsection{One field is not enough}\label{sec:onefield}\status{computed}
+The field $\Q(\sqrt{-3})$ carries the most conics ($6642$ of the $496\,379$ definite conics of height at most $100$),
+including all those with two terms summing to $p$. These conics reach only primes $\equiv 1 \pmod 3$, and even among
+those they leave a stable proportion unresolved: $1098$ of $7215$ ($15.2\%$) for $10^6 \le p < 10^6 + 2\cdot10^5$,
+$858$ of $5440$ ($15.8\%$) from $10^8$, $653$ of $4308$ ($15.2\%$) from $10^{10}$, on ranges of the same length.
+Restricted to two terms summing to $p$ (any height), $23$ of the $167$ primes $\equiv 1 \pmod 3$ between $7000$ and
+$10^4$ have no such solution. So a proof inside a single field, or a finite set of fields, cannot be expected; the
+density theorem uses infinitely many.
+
+\subsection{Three terms summing to $p$}\label{sec:three}\status{computed}
+These are the positive points of the toric identities of Lemma~\ref{lem:toric}. Their number per prime grows like a
+power of $\log p$ and is close to Poisson (variance close to the mean), in both residue classes modulo $3$:
+
+\begin{center}
+\begin{tabular}{lccccccc}
+\toprule
+$p$ about & 400 & 2000 & 6000 & $3\cdot10^4$ & $10^5$ & $3\cdot10^5$ & $10^6$\\
+\midrule
+mean number & 0.85 & 1.24 & 1.86 & 2.93 & 4.15 & 5.12 & 6.92\\
+primes with none & 43\% & 29\% & 16\% & 6.5\% & 2.1\% & 0.8\% & 0 of 300\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent A complete search below $10^6$ finds $904$ primes with no such solution, the largest being $973\,537$. Their
+proportion falls steadily: $19\%$ on $10^3$--$10^4$, $3.2\%$ on $3\cdot10^4$--$10^5$, $0.51\%$ on $2\cdot10^5$--$3\cdot10^5$,
+$0.11\%$ on $7\cdot10^5$--$10^6$.
+
+\subsection{Checks of the inputs of the density theorem}\label{sec:checks}\status{computed}
+\begin{enumerate}
+\item \emph{Lemma~\ref{lem:density}.} For the $56$ pairs $(v,w)$ with $v \le 5$, $\gcd(v,w) = 1$,
+$-150\,000 < \Delta_{v,w} < 0$ (for non-fundamental $\Delta$ the class number of the order is used) and the
+$1\,270\,607$ primes below $2\cdot10^7$, the predicted densities $\theta/(\pi h)$ sum to $0.13895$ and the observed ones
+to $0.13886$. For instance $(v,w) = (1,5)$, $\Delta = -419$, $h = 9$: predicted $0.00890$, observed $0.00910$ on the
+primes below $3\cdot10^6$.
+\item \emph{Lemmas~\ref{lem:two} and \ref{lem:J}, $J = 1$.} Over the $1024$ pairs of these forms with coprime
+discriminants, $7126$ primes lie in both sets, against $7160.4$ expected under independence (ratio $0.995$).
+\item \emph{$J > 1$.} Over the $516$ pairs with a common prime factor of the discriminants and different fields, the
+ratio of observed to independent counts is $1.97$; the bound allows $2$ for one common prime, and it is attained because
+all these forms are principal.
+\item \emph{Lemma~\ref{lem:sift}.} $|S_z(V)|/|B(V)|$ equals $0.2200, 0.2275, 0.2288$ for $z = 5$ and $V = 8, 16, 32$
+($\kappa_5 = 0.2667$ before the squarefree condition), and $0.1215, 0.1355, 0.1447$ for $z = 11$ ($\kappa_{11} = 0.1484$).
+\end{enumerate}
+
+\section{What remains open}\label{sec:open}
+
+\subsection{Conjectures}
+\begin{conjecture}[controlled complexity]
+$\kappa(p) \le C\log p$ for every prime $p \ge 73$. (The data allow $C = 4$; Section~\ref{sec:heights} suggests
+$\kappa_{\rm def}(p) \le 3.6\log p$ for $p \ge 10^7$.)
+\end{conjecture}
+\begin{conjecture}[asymptotics]
+$R(p) = \Gamma(4/3)^3\mathfrak{S}\,p + o(p)$ for primes $p$.
+\end{conjecture}
+\begin{conjecture}[three terms]
+Every sufficiently large prime $p$ is $a + b + c$ with $a, b, c$ positive and $3(a+b)(b+c)(c+a)$ a perfect cube.
+\end{conjecture}
+Each of these implies H1 for large $p$. Corollary~\ref{cor:three} proves the third for a set of primes of density $1$.
+
+\subsection{Routes that were examined and closed}
+\begin{enumerate}
+\item \emph{Linear families.} Excluded by Proposition~\ref{prop:lines}.
+\item \emph{Families in which $k$ is linear in a parameter} (conics of square discriminant). A fixed such conic
+reaches finitely many primes (Proposition~\ref{prop:square}).
+\item \emph{An identity in three parameters and Duke's theorem.} A positive definite ternary quadratic form represents
+every large integer allowed by congruences, with equidistributed representations
+\cite{Duke, DukeSchulzePillot}; an identity $\sum_i x_i(u,v,w)^3 = Q(u,v,w)^3$ with quadratic forms would therefore give
+H1 for large $p$. Its image would be a surface of degree $1$, $2$, $3$ or $4$ on $X_k$. Degrees $1$, $2$, $4$ are excluded
+by Proposition~\ref{prop:surfaces}; degree $3$ would be a hyperplane section singular along a line, which a smooth
+cubic threefold does not have (its Gauss map is finite). The rational hyperplane sections give identities with
+\emph{cubic} forms in three parameters, about which nothing comparable is known, except for the toric section of
+Lemma~\ref{lem:toric}.
+\item \emph{One field, or finitely many exact identities.} See Proposition~\ref{prop:unitdir} and
+Section~\ref{sec:onefield}.
+\item \emph{The circle method.} Each slice of the problem (a conic, a hyperplane section, two terms of given sum) carries
+a bounded or logarithmic expected number of solutions for a given $p$, while $R(p)$ is of order $p$. A method that
+averages over $p$ gives density $1$ (Theorem~\ref{thm:main}); a method for every $p$ needs either an asymptotic
+formula for sums of four cubes, which is open, or a slice with many solutions, and there is none. The sequence $p^3$
+is also too thin for the known exceptional-set estimates; the thin-sequence methods of \cite{BKW} handle cubic
+polynomials only with six cubes.
+\end{enumerate}
+
+\subsection{Can a finite set of conics cover all primes?}
+This is not settled. Under the Hecke model of Section~\ref{sec:fields}, a finite set of conics covers a proportion
+$< 1$ of the primes, and for exact identities over $\Z[\omega]$ this is proved (Proposition~\ref{prop:unitdir}). But the
+obvious general obstruction, a prime inert in every field of the set, fails when the discriminants are multiplicatively
+dependent: every odd prime $p \ne 3$ splits in at least one of $\Q(\sqrt{-3})$, $\Q(i)$, $\Q(\sqrt3)$, since
+$\bigl(\tfrac{-3}{p}\bigr)\bigl(\tfrac{-1}{p}\bigr) = \bigl(\tfrac{3}{p}\bigr)$. A proof would need the joint distribution of
+the classes, angles and unit orbits of $p$ in several fields with common ramified primes.
+
+\subsection{Is a refutation possible?}
+A refutation is a prime $p \ge 73$ with no solution. There is no congruence obstruction (Section~\ref{sec:allsol}), and an
+obstruction of Brauer--Manin type cannot single out the positive solutions: integer solutions with signs always exist,
+and the real points of $x_1^3 + x_2^3 + x_3^3 + x_4^3 = p^3$ form a connected surface. A counterexample would therefore be
+accidental. H1 holds below $10^{11}$ (Theorem~\ref{thm:verif}); beyond, the number of unordered solutions of $p$ is
+about $1.018\,p/24$ with Poisson-like fluctuations, which makes the chance that a given $p > 10^{11}$ has none smaller
+than $\exp(-10^8)$, and the stationarity of Section~\ref{sec:heights} gives the same conclusion for conics of bounded
+height. This is a heuristic, not a proof: H1 is in the same position as the statement that every large integer is a
+sum of four positive cubes.
+
+\section{Corrections to earlier notes}\label{sec:corrections}
+The results were first posted as short notes on the page of this step of the \emph{Left to Solve} project. Some
+statements in those notes were wrong or stronger than their arguments; the corrected versions are those of this paper.
+
+\begin{enumerate}
+\item \emph{``No finite set of conics covers the primes.''} This was an experimental observation, not a theorem. It is
+open (Section~\ref{sec:open}).
+\item \emph{``A family with a bounded expected number of solutions per prime cannot work''} and \emph{``a proof must use
+the full three-dimensional count.''} These are heuristics: a family giving exactly one solution for every prime would
+do. Theorem~\ref{thm:main} in fact uses an infinite union of families, each with a bounded expected number of solutions.
+\item \emph{``The conics built on the $15$ obvious lines are all the rational conics.''} True only if $X_k$ has no
+other rational line, which is not proved (Remark~\ref{rem:lines}).
+\item \emph{``The Eisenstein identity is the only exact identity among the conics $n = c$, and no other conic reaches
+every prime of an angle window.''} \textbf{False}; the search behind it was wrong. The identities for
+$n = 4, 9, 13, 16, 25, 36, 48, 49$ exist (Section~\ref{sec:identities}). What is true is
+Proposition~\ref{prop:unitdir}.
+\item \emph{The toric section} (three terms summing to $k$) was first described by a single cubic identity in three
+parameters. That description is incomplete: the section also contains the quadratic families of
+Lemma~\ref{lem:toric}, which are the ones used for Theorem~\ref{thm:main}.
+\item \emph{Indefinite conics.} A note compared the length of the positive arc (``below $\log 2$'', computed) with
+``a fundamental domain of length at least $2\log((3+\sqrt5)/2)$''. The proved statement is
+Proposition~\ref{prop:indef}: arc length below $0.768$, shift at least $0.962$.
+\item \emph{Square-discriminant conics.} A note stated that such a conic ``gives no positive solution for large $p$''
+and that $n$ must be of order at least $\sqrt p$. The proved statement is Proposition~\ref{prop:square}:
+$n > 0.26\sqrt p$ unless $p \mid G$, in which case $n > (p/4)^{1/3}$.
+\end{enumerate}
+
+\section{Reproducibility}\label{sec:files}
+The repository accompanying this paper contains:
+\begin{itemize}
+\item \texttt{lean/A274334.lean}: a self-contained Lean~4 file (Mathlib only) with the definition of a term, the
+Eisenstein identity and its window, the toric identity with its positivity criterion, the two-parameter family of
+Section~\ref{sec:family}, the identities over $\Z[\omega]$ for $n = 4, 9$, and examples. No \texttt{sorry}, no axiom
+beyond Lean's standard ones.
+\item \texttt{code/fast.c}: the solver of Section~\ref{sec:fast}; \texttt{code/mkconics.py} builds the ordered conic
+lists from \texttt{code/conics\_ranked.txt}; \texttt{code/sum10.py} checks and merges the summaries;
+\texttt{code/rp.c} counts all solutions for small $p$; \texttt{code/check\_certificates.py} checks the stored
+solutions below $10^7$.
+\item \texttt{data/}: the block summaries with checksums of the three runs of Theorem~\ref{thm:verif}, an explicit
+solution for every prime $73 \le p < 10^7$, and $R(p)$ for $p < 10^4$.
+\end{itemize}
+The runs of Theorem~\ref{thm:verif} take about $3.5$ hours on $8$ cores; the README gives the commands.
+
+\section{What a referee should check first}\label{sec:referee}
+\begin{enumerate}
+\item Theorem~H is used for the biquadratic CM fields $M = KK'$ and the characters $\Xi\circ\N_{M/K}$; the statement needed
+is the prime ideal theorem for a non-trivial Hecke Gr\"ossencharakter of conductor $1$, which should be checked against
+\cite{Hecke} or \cite{Lang} in exactly this form.
+\item In Lemma~\ref{lem:two}, Step~1, the identification of $\chi\circ\N_{M/K}$ with the restriction of $\chi$ to
+$\Gal(HM/M)$ is the functoriality of the Artin map; the count $|T| = J$ uses $M \subset HH'$ and
+$[HH':\Q] = [H:\Q][H':\Q]/J$.
+\item In Lemma~\ref{lem:sift}, Step~3(b), the large prime squares are handled by counting primes
+($\pi(106V^3) = o(V^3)$), not by a divisibility argument; this is where $\gcd(v,w) = 1$ and Lemma~\ref{lem:lattice}
+are used.
+\item The constants are not optimised and were not all recomputed independently. The numbering of the results quoted
+from \cite{Cox} and \cite{Tenenbaum} was given from memory and should be checked.
+\item Proposition~\ref{prop:indef}: the interval for $e^{|h|}$ was derived by hand and checked on $18\,700$ solutions,
+not re-derived independently. Proposition~\ref{prop:twoterms} is given with a proof sketch.
+\item The degree-$3$ case of the Duke route (a hyperplane section singular along a line) is argued, not written out.
+\item Theorem~H gives no rate, so Theorem~\ref{thm:main} says nothing about a given range of $p$; the family of
+Section~\ref{sec:family} alone reaches the primes very slowly ($\mu$ grows like $\log\log$ of the size of the
+parameters).
+\end{enumerate}
+
+\begin{thebibliography}{99}
+\bibitem{BKW} J. Br\"udern, K. Kawada and T. D. Wooley, Additive representation in thin sequences, I: Waring's problem
+for cubes, \emph{Ann. Sci. \'Ecole Norm. Sup.} (4) \textbf{34} (2001), 471--501.
+\bibitem{Cox} D. A. Cox, \emph{Primes of the form $x^2 + ny^2$}, 2nd ed., Wiley, 2013.
+\bibitem{Duke} W. Duke, Hyperbolic distribution problems and half-integral weight Maass forms, \emph{Invent. Math.}
+\textbf{92} (1988), 73--90.
+\bibitem{DukeSchulzePillot} W. Duke and R. Schulze-Pillot, Representation of integers by positive ternary quadratic
+forms and equidistribution of lattice points on ellipsoids, \emph{Invent. Math.} \textbf{99} (1990), 49--57.
+\bibitem{Hecke} E. Hecke, Eine neue Art von Zetafunktionen und ihre Beziehungen zur Verteilung der Primzahlen.
+Zweite Mitteilung, \emph{Math. Z.} \textbf{6} (1920), 11--51.
+\bibitem{Lang} S. Lang, \emph{Algebraic Number Theory}, 2nd ed., Graduate Texts in Mathematics 110, Springer, 1994.
+\bibitem{OEIS} OEIS Foundation, The On-Line Encyclopedia of Integer Sequences, sequence A274334,
+\url{https://oeis.org/A274334}.
+\bibitem{Tenenbaum} G. Tenenbaum, \emph{Introduction to Analytic and Probabilistic Number Theory}, Cambridge
+University Press, 1995.
+\end{thebibliography}
+\end{document}
