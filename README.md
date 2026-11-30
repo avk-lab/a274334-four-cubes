@@ -26,6 +26,19 @@ The hardest prime below 10¹¹ is the one that needs the conic of largest height
 
     87932684933³ = 78235168566³ + 54181421621³ + 11056415757³ + 34382103483³
 
+## Companion note: the function-field analogue
+
+The note [`notes/a274334-ffq.pdf`](notes/a274334-ffq.pdf) (7 pages) studies the analogue of H1 over F_q[t], where
+"positive" becomes "monic". In that setting more can be computed and proved:
+- without the monic condition, an identity solves the problem for every polynomial;
+- with it, the variety of solutions is finite and flat of known degree, for degrees n ≤ 5;
+- for quartics, the exceptions form a proportion O(1/q);
+- for cubics, the proportion of exceptions tends to 0.846481… as q → ∞;
+- a circle-method heuristic matches exhaustive counts to within 1–7 % for n ≥ 5.
+
+H1 over F_q[t] stays open, as over the integers. Two of the theorems rest on computer certificates over finite fields
+(programs in `code/ffq/`, data in `data/ffq/`). The note has not been refereed.
+
 ## How this was produced
 
 The mathematics, the programs and the computations were produced with an AI assistant (Claude Code), which also checked
@@ -37,6 +50,7 @@ Comments and corrections are welcome (issues on this repository).
 
 ```
 paper/   a274334-four-cubes.tex, a274334-four-cubes.pdf
+notes/   a274334-ffq.tex, a274334-ffq.pdf   companion note: the analogue over F_q[t]
 lean/    A274334.lean        self-contained Lean 4 file (Mathlib only): identities, family, examples
 code/    fast.c              the O(log p) solver (Section 9.2)
          mkconics.py         builds the ordered list of conics from conics_ranked.txt
@@ -44,11 +58,13 @@ code/    fast.c              the O(log p) solver (Section 9.2)
          sum10.py            checks and merges the block summaries of a run
          rp.c                counts all solutions of p^3 = w^3 + x^3 + y^3 + z^3 for small p
          check_certificates.py  checks the stored solutions below 10^7
+         ffq/                programs of the F_q[t] note (C, Python, SageMath; list in its Section 8)
 data/    certificates-73-1e6.txt.gz, certificates-1e6-1e7.txt.gz
                              one solution for every prime 73 <= p < 10^7 ("p x1 x2 x3 x4", then conic data)
          verify_1e6_1e9_summary.txt, verify_1e9_1e10_summary.txt, verify_1e10_1e11_summary.txt
                              block summaries with checksums of the runs up to 10^11
          r10000.csv          number of solutions R(p) for every prime p < 10^4
+         ffq/                data of the F_q[t] note: monodromy certificates (cert-n4/, n3/), counts
 ```
 
 ## Reproducing

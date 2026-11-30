@@ -1,0 +1,455 @@
+\documentclass[11pt]{amsart}
+\usepackage[a4paper,margin=2.6cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,booktabs}
+\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue]{hyperref}
+
+\newtheorem{theorem}{Theorem}
+\renewcommand{\thetheorem}{\Alph{theorem}}
+\newtheorem{lemma}{Lemma}[section]
+\newtheorem{proposition}[lemma]{Proposition}
+\newtheorem{corollary}[lemma]{Corollary}
+\newtheorem{conjecture}[lemma]{Conjecture}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\Q}{\mathbb{Q}}
+\newcommand{\F}{\mathbb{F}}
+\newcommand{\A}{\mathbb{A}}
+\newcommand{\PP}{\mathbb{P}}
+\newcommand{\lc}{\operatorname{lc}}
+
+\title[{Cubes as sums of four monic cubes in $\F_q[t]$}]{Cubes of polynomials as sums of four monic cubes:\\ a function-field analogue of a problem on primes}
+\author{Alain Van Kerckhoven (@avk-lab)}
+\date{30 November 2026. Worked out with Claude Code.}
+
+\begin{document}
+\begin{abstract}
+Over $\Z$ it is conjectured that $p^3$ is a sum of four positive cubes for every prime $p\ge 73$ (OEIS A274334).
+We study the analogue over $\F_q[t]$, where ``positive'' becomes ``monic''. Without positivity the problem is easy:
+in characteristic $\ge 5$ and for $q\ne 7$, a linear identity gives a representation of $\pi^3$ for every $\pi$.
+With monicity it is not. Solutions force $x_1=\pi+r$ with $\deg r\le n-3$, and the solutions with
+$\deg x_2=\deg x_3=\deg x_4=n-1$ form a variety $Y_\pi$. We show that $Y_\pi$ is finite and flat of degree
+$(3m)!/(m!)^3$ over $\A^{n-3}$ (with $m=n-1$) for $n\le 5$. The circle-method heuristic, refined by degree
+configurations and computed with all places of degree $\le 8$, matches exhaustive counts to within $1$--$7\%$ for
+$n\ge 5$. As $q\to\infty$ with $n$ fixed, two certified results locate the exceptions:
+\begin{itemize}
+\item in degree $4$, $Y_\pi$ is geometrically irreducible for generic $\pi$, so the proportion of quartics without a
+monic representation is $O(1/q)$;
+\item in degree $3$, the proportion of cubics without a monic representation tends to $0.846481\ldots$, the proportion
+of fixed-point-free elements of $S_3\wr S_{15}$.
+\end{itemize}
+
+\smallskip\noindent\textbf{Status.} This text was written by an AI assistant and has not been refereed. Theorems
+\ref{thm:G} and \ref{thm:N3} rest on computer certificates (finite computations over $\F_{2003}$, $\F_{10007}$ and
+$\F_{1000121}$), listed in Section~\ref{sec:comp}. It is a by-product of work on OEIS A274334, which remains open.
+\end{abstract}
+\maketitle
+
+\section{Introduction}
+
+A positive integer $k$ is a term of OEIS A274334 if $k^3=w^3+x^3+y^3+z^3$ with $w,x,y,z$ positive integers. It is
+conjectured that every $k\ge 72$ is a term. This reduces to the statement
+\begin{center}
+(H1)\quad\emph{for every prime $p\ge 73$, $p^3$ is a sum of four positive cubes,}
+\end{center}
+which is verified below $10^{11}$ and holds for a set of primes of density one, but is open. The expected number of
+solutions is about $1.018\,p$, and there is no congruence or Brauer--Manin obstruction. What is missing is an
+individual lower bound at the critical scale, for a cubic threefold without quadric geometry.
+
+This note studies the same question over $A=\F_q[t]$, $\operatorname{char}\F_q\ge 5$. (Sums of cubes in $\F_q[t]$ without
+sign conditions have been studied before, see for instance \cite{CG}.) (In characteristic $3$,
+$\sum x_i^3=(\sum x_i)^3$ and the problem degenerates.) Let $\pi\in A$ have degree $n$. There are two natural
+analogues of positivity.
+
+\begin{itemize}
+\item \emph{Strict:} $\deg x_i\le n$ for all $i$, and the representation is \emph{nontrivial}: no $x_i=0$, no
+$x_i\in\mu_3\pi$, and no pair with $x_i^3+x_j^3=0$.
+\item \emph{Monic:} $\pi$ and all $x_i$ are monic. Both positivity and monicity select a half-line, up to units, in
+the completion at infinity.
+\end{itemize}
+
+\begin{theorem}[strict analogue]\label{thm:F1}
+If $\operatorname{char}\F_q\ge 5$ and $q\ne 7$, every $\pi\in\F_q[t]$ of degree $\ge 1$ has a nontrivial strict
+representation $\pi^3=\sum_{i\le 4}x_i^3$. For $q=7$, the same holds for every irreducible $\pi$ of even degree and
+every $\pi$ of degree $3$.
+\end{theorem}
+
+So the strict problem is solved by identities, as the integer problem would be without positivity. The faithful
+analogue of H1 is:
+\begin{center}
+(H1$_q$)\quad \emph{every monic irreducible $\pi$ of large degree satisfies $\pi^3=\sum_{i\le 4}x_i^3$ with all $x_i$ monic.}
+\end{center}
+Monicity excludes every polynomial identity (Lemma~\ref{lem:lead}). Write $m=n-1$, and let $Y_\pi$ be the variety of
+\emph{top-configuration} solutions, those with $\deg x_2=\deg x_3=\deg x_4=m$ (Section~\ref{sec:flat}).
+
+\begin{theorem}[structure]\label{thm:flat}
+For $n\le 5$ and every monic $\pi$ of degree $n$ over a field of characteristic $0$ or $\ge 5$, $Y_\pi$ is finite and
+flat of degree $D_m=(3m)!/(m!)^3$ over $\A^{n-3}$. Consequently all its components have dimension $n-3$, and
+$\#Y_\pi(\F_q)=c_\pi q^{n-3}+O_n(q^{n-7/2})$, where $c_\pi$ is the number of geometrically irreducible components
+defined over $\F_q$.
+\end{theorem}
+
+\begin{theorem}[degree $4$]\label{thm:G}
+There are $N\ge 1$ and a proper Zariski-closed subset $B$ of the space of monic quartics, defined over $\Z[1/N]$, such
+that for every $q$ prime to $N$ and every monic quartic $\pi\notin B(\F_q)$, $Y_\pi$ is geometrically irreducible and
+$\#Y_\pi(\F_q)=q+O(\sqrt q)$. In particular the proportion of monic irreducible quartics over $\F_q$ without a monic
+representation is $O(1/q)$.
+\end{theorem}
+
+\begin{theorem}[degree $3$]\label{thm:N3}
+Let $\ell\in\{10007,\,1000121\}$ and $q=\ell^k$. As $k\to\infty$, the proportion of monic cubics $\pi\in\F_q[t]$
+(or of monic irreducible cubics) without a monic representation tends to
+\[
+\delta_3=\sum_{j=0}^{15}\frac{\#\{\tau\in S_{15}:\tau\text{ has }j\text{ fixed points}\}}{15!}\Bigl(\frac56\Bigr)^j=0.846481724890614\ldots
+\]
+\end{theorem}
+
+So in $\F_q[t]$, as $q\to\infty$, a positive proportion of cubics fails for every $q$, while quartics fail only on a
+sparse set (and perhaps never, Conjecture~\ref{conj:G}). This is the function-field form of the threshold $73$ in H1,
+qualitatively: over $\Z$ the size of $p$ plays the roles of both $q$ and $n$.
+
+\section{The strict analogue}
+
+\begin{proof}[Proof of Theorem~\ref{thm:F1}, $q\ne 7$]
+A nontrivial identity $\sum_i(a_it+b_i)^3=t^3$ in $\F_q[t]$ gives, after $t\mapsto\pi$, a nontrivial strict
+representation of $\pi^3$ for every $\pi$: a zero, an element of $\mu_3\pi$ or a cancelling pair after the
+substitution would already be one before it. Consider the symmetric family
+\[
+(at+b)^3+(at-b)^3+(ct+1)^3+(ct-1)^3=2(a^3+c^3)t^3+6(ab^2+c)t .
+\]
+It equals $t^3$ iff $c=-ab^2$ and $a^3(1-b^6)=\tfrac12$. The affine curve $C:a^3(1-b^6)=\frac12$ is a cyclic cubic
+cover of the $b$-line, totally ramified over the six roots of $1-b^6$ and unramified over $b=\infty$ (the order $6$
+there is divisible by $3$). Its smooth model has genus $4$ by Riemann--Hurwitz, and at most $9$ points outside the
+affine part.
+\begin{itemize}
+\item On $C$ we have $a\ne0$ and $b^6\ne1$, so no $x_i$ vanishes as long as $b\ne0$.
+\item The points with $b=0$ are trivial: there $c=0$, so $x_3=1$, $x_4=-1$ and $x_3^3+x_4^3=0$. There are at most
+three of them.
+\item For $b\ne0$ the representation is nontrivial:
+\begin{itemize}
+\item $at\pm b\notin\mu_3t$ since $b\ne0$, and $ct\pm1\notin\mu_3t$;
+\item $x_1^3+x_2^3=0$ would need $a=0$, and $x_3^3+x_4^3=0$ would need $c=0$;
+\item a mixed cancelling pair $at\pm b=-\zeta(ct\pm1)$ would force $b\in\mu_6$, which is excluded on $C$.
+\end{itemize}
+\end{itemize}
+The Weil bound therefore gives at least $q+1-8\sqrt q-9-3>0$ nontrivial points for $q\ge 85$. For the primes $q<230$, an
+exhaustive search finds points on $C$ except for $q=7,13,37,43$. For $13,37,43$, other nontrivial identities of
+degree one were found by exhaustive search. The prime powers $25$ and $49$ have $27$ and $36$ points on the family.
+\end{proof}
+
+\begin{proof}[Proof for $q=7$]
+In $\F_7$ the only cubes are $0,\pm1$, and an exhaustive search shows that no nontrivial identity of degree one exists.
+\begin{itemize}
+\item \emph{Even degree.} For $\pi_0=t^2-3$ one has
+\[
+\pi_0^3=(t^2+6t+5)^3+(3t^2+t+4)^3+(t+4)^3+(t^2+6t)^3
+\]
+in $\F_7[t]$. Homogenised, this is an identity $\sum X_i(U,V)^3=P(U,V)^3$ of binary quadratic forms, with
+$P=U^2-3V^2$ the norm form of $\F_{49}/\F_7$. An irreducible $\pi$ of degree $2m$ factors over $\F_{49}$ as
+$g\bar g$ with $\deg g=m$. Writing $g=A+\sqrt3B$ gives $\pi=c(A^2-3B^2)$ with $c\in\F_7^\times$, and $x_i=cX_i(A,B)$
+works. Nontriviality follows because $A/B$ is transcendental over $\F_7$.
+\item \emph{Degree $3$.} $\mathrm{PGL}_2(\F_7)$ acts transitively on the irreducible cubics, and each has $130\,248$
+nontrivial strict representations.
+\end{itemize}
+\end{proof}
+
+For $q=7$ and odd $n\ge5$ the strict analogue is open; for prime $n$ the composition method cannot apply.
+
+\section{The monic analogue and its heuristic}\label{sec:heur}
+
+\begin{lemma}[leading terms]\label{lem:lead}
+Let $\pi$ be monic of degree $n$, and suppose $\pi^3=\sum x_i^3$ with all $x_i$ monic. Then exactly one $x_i$, say
+$x_1$, has degree $n$, and $x_1=\pi+r$ with $\rho=\deg r\le n-3$ and $\rho\equiv n\pmod 3$. The others have degrees
+$e_2,e_3,e_4$ with $\max e_i=m'$, where $3m'=2n+\rho$. If $k$ of them have degree $m'$, then $\lc(r)=-k/3$.
+\end{lemma}
+
+\begin{proof}
+Leading coefficients of monic cubes add up to an integer between $2$ and $4$, which is nonzero in characteristic
+$\ge5$. Hence one $x_i$ has the top degree, and $x_2^3+x_3^3+x_4^3$ has degree $3m'$ and leading coefficient $k$. On
+the other side, $\pi^3-x_1^3=-3\pi^2r-\dots$ has degree $2n+\rho$ and leading coefficient $-3\lc(r)$. Comparing the
+two gives the lemma.
+\end{proof}
+
+In particular monic representations are nontrivial, and no polynomial identity can produce them: substituting $\pi$
+into an identity gives $x_i$ whose degrees are multiples of $n$.
+
+\subsection{Expected counts}
+Fix a degree configuration $(e_2,e_3,e_4)$ with maximum $m'$, $2n\le 3m'\le 3n-3$.
+\begin{itemize}
+\item There are $3m'-2n$ free coefficients in $r$ and $e_i$ in $x_i$.
+\item The equation imposes $3m'$ conditions, on the coefficients of $t^0,\dots,t^{3m'-1}$.
+\item At the place at infinity a Hensel argument shows that the local density is $1$.
+\item At a finite place $v\ne\pi$ of degree $d$, $\pi^3$ is a nonzero cube, so the density is
+$\sigma_d=N_{q^d}(1)/q^{3d}$, where $N_Q(1)=\#\{x\in\F_Q^4:\sum x_i^3=1\}$. (For $Q\equiv2\pmod 3$ cubing is
+bijective and $\sigma_d=1$.)
+\end{itemize}
+The heuristic count of ordered solutions in the configuration is therefore $S(q)\,q^{e_2+e_3+e_4-2n}$, with
+$S(q)=\prod_d\sigma_d^{I_d(q)}$, where $I_d(q)$ is the number of monic irreducibles of degree $d$. We computed
+$N_Q(1)$ from the Jacobi sum $J(\chi,\chi)$ of the cubic character, through $A(s)=\#\{x^3+y^3=s\}$, for
+$Q=q^d\le4\cdot10^5$:
+\begin{center}
+\begin{tabular}{lcccccc}\toprule
+$q$ & 5 & 7 & 11 & 13 & 17 & 19\\ \midrule
+places used & $d\le8$ & $d\le6$ & $d\le5$ & $d\le5$ & $d\le4$ & $d\le4$\\
+$S(q)$ & 1.810 & 1.274 & 1.446 & 0.0766 & 1.294 & 3.975\\ \bottomrule
+\end{tabular}
+\end{center}
+The small value at $q=13$ comes from $\sigma_1(13)=0.8166$ at each of the $13$ places of degree one
+($0.8166^{13}\approx0.07$). The large value at $q=19$ comes from $\sigma_1(19)=1.0803$. Summed over configurations,
+the lower ones add a factor $1+3/(q-1)+O(q^{-2})$ to the top one.
+
+\subsection{Data}
+For every monic irreducible $\pi$ of the given degree, the unordered monic solutions were counted (meet in the
+middle; a degree histogram gives each configuration separately). Table~\ref{tab:tot} compares the mean count with the
+prediction, and Table~\ref{tab:cfg} does so configuration by configuration.
+
+\begin{table}[h]
+\caption{Mean number of unordered monic solutions per $\pi$, divided by $q^{n-3}$.}\label{tab:tot}
+\begin{tabular}{rrrrrrr}\toprule
+$q$ & $n$ & $\#\pi$ & $\pi$ without solution & observed & predicted & ratio\\ \midrule
+5 & 4 & 150 & 10 & 0.473 & 0.582 & 0.81\\
+5 & 5 & 624 & 1 & 0.543 & 0.584 & 0.93\\
+5 & 6 & 2\,580 & 0 & 0.596 & 0.589 & 1.01\\
+7 & 4 & 588 & 105 & 0.270 & 0.336 & 0.81\\
+7 & 5 & 3\,360 & 0 & 0.323 & 0.336 & 0.96\\
+11 & 4 & 3\,630 & 132 & 0.302 & 0.320 & 0.94\\
+13 & 4 & 7\,098 & 5\,811 & 0.018 & 0.0162 & 1.11\\
+19 & 4 & 300 (first) & 0 & 0.732 & 0.779 & 0.94\\ \bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[h]
+\caption{Selected configurations (mean number of unordered solutions per $\pi$).}\label{tab:cfg}
+\begin{tabular}{llrrr}\toprule
+$(q,n)$ & $(e_2,e_3,e_4)$ & observed & predicted & ratio\\ \midrule
+$(5,6)$ & $(5,5,5)$ & 38.42 & 37.70 & 1.02\\
+$(5,6)$ & $(5,5,4)$ & 22.84 & 22.62 & 1.01\\
+$(5,6)$ & $(5,4,4)$ & 4.47 & 4.52 & 0.99\\
+$(5,6)$ & $(4,4,4)$, $x_1=\pi-1$ & 0.275 & 0.302 & 0.91\\
+$(7,5)$ & $(4,4,4)$ & 10.10 & 10.40 & 0.97\\
+$(7,5)$ & $(4,4,3)$ & 4.28 & 4.46 & 0.96\\
+$(11,4)$ & $(3,3,3)$ & 2.33 & 2.65 & 0.88\\ \bottomrule
+\end{tabular}
+\end{table}
+
+For $n\ge5$ the agreement is within $1$--$7\%$. The deficit at $n=4$ is concentrated in configurations containing a
+polynomial of degree $\le1$. For $q=5$, every one of the $2\,580$ irreducible sextics has at least $53$ solutions; for
+$q=7$, every irreducible quintic has at least $7$. The single exception for $(q,n)=(5,5)$ is $t^5-t+2$, which is
+invariant under all translations $t\mapsto t+a$.
+
+\section{The variety of solutions}\label{sec:flat}
+
+Let $V_m\cong\A^{3m}$ be the space of ordered triples of monic polynomials of degree $m$, and let
+$\Phi_m:V_m\to\A^{3m}$ send $(x_2,x_3,x_4)$ to the coefficients of $t^0,\dots,t^{3m-1}$ of
+$x_2^3+x_3^3+x_4^3-3t^{3m}$. Give the coefficient of $t^{m-j}$ in $x_i$ weight $j$, and the coefficient of
+$t^{3m-k}$ weight $k$. Then $\Phi_m$ is quasi-homogeneous.
+
+\begin{lemma}\label{lem:phi}
+$\Phi_m^{-1}(0)=\{(t^m,t^m,t^m)\}$ set-theoretically, for $m=2,3,4$. Equivalently, the surface $X^3+Y^3+Z^3=3$
+contains no nonconstant polynomial curve $u\mapsto(X(u),Y(u),Z(u))$ of degree $\le m$ with $X(0)=Y(0)=Z(0)=1$.
+\end{lemma}
+
+\begin{proof}
+For the equivalence, put $X_i(u)=u^mx_i(1/u)$. The first statement is a Gröbner basis computation over $\F_{10007}$.
+The zero fibre is zero-dimensional of length $90$, $1680$ and $34\,650$ for $m=2,3,4$. These lengths equal
+$(3m)!/(m!)^3$, which is consistent with the next proof.
+\end{proof}
+
+\begin{remark}
+Over $\overline\Q$ such curves are $\A^1$-curves of the log Calabi--Yau pair formed by the Fermat cubic surface and
+its curve at infinity, and their expected dimension is $0$. None of the $27$ lines passes through $(1,1,1)$. To our
+knowledge no polynomial parametrisation of $x^3+y^3+z^3=3$ over $\Q$ is known, whereas $1$ and $2$ have one. We
+expect Lemma~\ref{lem:phi} for every $m$.
+\end{remark}
+
+\begin{proof}[Proof of Theorem~\ref{thm:flat}]
+\begin{enumerate}
+\item A quasi-homogeneous map with positive weights and finite zero fibre is finite, by graded Nakayama. A finite map
+between smooth varieties of the same dimension is flat. Its degree is the ratio of the products of the weights,
+$(3m)!/(m!)^3$.
+\item By Lemma~\ref{lem:lead}, the top configuration has $r=-t^{n-3}+r'$ with $\deg r'\le n-4$. The map
+$r'\mapsto\pi^3-(\pi+r)^3-3t^{3m}$ is triangular with unit diagonal, hence a closed embedding
+$\Gamma_\pi\cong\A^{n-3}\hookrightarrow\A^{3m}$.
+\item $Y_\pi=\Phi_m^{-1}(\Gamma_\pi)$ is the base change of a finite flat map, so it is finite flat over
+$\A^{n-3}$. Every component therefore dominates $\A^{n-3}$.
+\item The degrees of the $Y_\pi$ are bounded in terms of $n$ only, so the Lang--Weil estimate is uniform in $\pi$.
+\end{enumerate}
+\end{proof}
+
+So for fixed $n$, H1$_q$ holds for every $\pi$ of degree $n$ once $q$ is large, provided $c_\pi\ge1$ for every $\pi$.
+
+\begin{remark}[geometry]
+A solution is a degree-$n$ map $f=(\pi:x_1:x_2:x_3:x_4):\PP^1\to\bar X$ to the Fermat cubic threefold
+$x_1^3+\dots+x_4^3=x_0^3$, with $f(\infty)=P_0=(1:1:0:0:0)$, tangent vector $(1,1,1)$ in the coordinates
+$x_2,x_3,x_4$, and $f^*x_0=\pi$. The point $P_0$ is an Eckardt point: the tangent hyperplane $x_1=x_0$ cuts $\bar X$
+in the cone over the plane cubic $x_2^3+x_3^3+x_4^3=0$. Monicity, the analogue of positivity, is this jet condition.
+\end{remark}
+
+\section{Degree four}\label{sec:G}
+
+For $n=4$, $Y_\pi$ is a curve, a degree-$1680$ cover of the line of $a$, where $r=-t+a$. Its arithmetic monodromy
+group $G$ commutes with the deck group $S_3$ permuting $x_2,x_3,x_4$. So $G\subset S_3\wr S_{280}$, acting on $280$
+blocks of $6$ points.
+
+\begin{proposition}\label{prop:cert4}
+For $\pi_0=t^4+5t^2+7t+11$ (irreducible over $\F_{2003}$), and also for $t^4+t$, $t^4$ and $(t^2+1)^2$, the curve
+$Y_\pi$ is geometrically irreducible over $\F_{2003}$.
+\end{proposition}
+
+\begin{proof}
+For four to six values of $a$, the fibre was computed in three steps:
+\begin{enumerate}
+\item eliminate the three equations of weights $1,2,3$, which are linear;
+\item compute a Gröbner basis of the remaining $6\times6$ system with giac;
+\item compute the characteristic polynomials of multiplication by a random linear form and by an $S_3$-invariant
+function on the $1680$-dimensional quotient algebra.
+\end{enumerate}
+In every case the first polynomial is squarefree, so the fibre is étale and the factor degrees give the cycle type
+of Frobenius on the $1680$ points and on the $280$ blocks. For $\pi_0$:
+\begin{center}
+\begin{tabular}{cl}\toprule
+$a$ & cycle type on blocks\\ \midrule
+3 & 1, 2, 9, 21, 36, 46, 165\\
+5 & 1, 3, 7, 36, 36, 57, 61, 79\\
+7 & 6, 60, 65, 149\\
+11 & 1, 10, 46, 70, 153\\
+13 & 2, 2, 4, 8, 11, 25, 49, 179\\ \bottomrule
+\end{tabular}
+\end{center}
+\begin{enumerate}
+\item \emph{Transitivity on blocks.} An orbit of $G$ is a union of cycles of each element. No integer in $(0,280)$ is
+a subset sum of all five cycle types, so $G$ is transitive on the blocks.
+\item \emph{Transitivity on points.} At $a=3$, the block cycle of length $46$ lifts to three cycles of length $92$,
+and the block cycle of length $21$ lifts to two cycles of length $63$. So suitable powers act on a block by elements
+of order $2$ and $3$. After conjugating them to the same block, they generate a group commuting with the regular
+action of $S_3$, which must be $S_3$ itself. Hence $G$ is transitive on the $1680$ points.
+\item \emph{Geometric irreducibility.} $G/G_{\rm geom}$ is cyclic, generated by the class of any Frobenius element. So
+each Frobenius element permutes the $c$ geometric components cyclically, and $c$ divides all its cycle lengths. At
+$a=3$ these include $3$ and $4$, so $c=1$.
+\end{enumerate}
+The three special quartics are handled identically; their data are in the files of Section~\ref{sec:comp}.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:G}]
+\begin{enumerate}
+\item Suppose the geometric generic fibre of the family $\mathcal Y\to\Pi$ (over the space $\Pi$ of monic quartics)
+had $c\ge2$ components.
+\item After a finite base change $\Pi'\to\Pi$, their closures $Z_1,\dots,Z_c$ are finite and dominant over the normal
+scheme $\A^1\times\Pi'$, of degrees $d_i<1680$.
+\item Over a closed point above $\pi_0$, each $Z_i$ surjects onto the line. So it contains the irreducible curve
+$Y_{\pi_0}$, and with it all $1680$ points of an étale fibre.
+\item This contradicts the fact that a finite dominant map from an integral scheme to a normal one has at most its
+degree many geometric points in each fibre.
+\item Geometric irreducibility of fibres is constructible \cite[9.7.7]{EGA}, so it holds outside a proper closed
+$B$, after inverting some $N$.
+\item Lang--Weil \cite{LW} then gives $\#Y_\pi(\F_q)=q+O(\sqrt q)$ uniformly, and $\#B(\F_q)=O(q^3)$.
+\end{enumerate}
+\end{proof}
+
+\begin{conjecture}\label{conj:G}
+$Y_\pi$ is geometrically irreducible for every monic quartic $\pi$ (characteristic $\ge5$). Hence every monic quartic
+satisfies H1$_q$ for $q$ larger than an absolute constant.
+\end{conjecture}
+
+Proposition~\ref{prop:cert4} supports this: the symmetric quartic $t^4+t$ and the degenerate quartics $t^4$ and
+$(t^2+1)^2$ are not exceptional.
+
+\section{Degree three}\label{sec:N3}
+
+For $n=3$, $r=-1$ and $Y_\pi=\Phi_2^{-1}(\gamma_\pi)$ is a single fibre of $\Phi_2$, of degree $90$, over the point
+$\gamma_\pi=\pi^3-(\pi-1)^3-3t^6$. For $\pi$ outside a proper closed subset, the fibre is étale and the lower
+configurations are empty, since their expected dimension is negative. The monic representations of $\pi$ then
+correspond to the fixed points of Frobenius on the $90$ points. The monodromy group $G$ of the family over the space
+of cubics lies in $W=S_3\wr S_{15}$.
+
+\begin{proof}[Proof of Theorem~\ref{thm:N3}]
+For random $\pi=t^3+bt+c$, Frobenius cycle types on the $90$ points and the $15$ blocks were computed by the same
+method (at $0.05$\,s per $\pi$). The following elements occur at both primes $\ell$.
+\begin{enumerate}
+\item A $15$-cycle and type $(14,1)$ on the blocks. The block image of $G$ is then $2$-transitive, hence primitive.
+\item An element whose power is an $11$-cycle. By Jordan's theorem \cite[13.9]{Wielandt} the block image contains
+$A_{15}$.
+\item An odd element. The block image is $S_{15}$.
+\item \emph{Isolating elements.} At $\ell=1000121$:
+\begin{itemize}
+\item $(b,c)=(430128,976131)$ has cycles $3,3,28,28,28$ on the points and $(1,14)$ on the blocks; its $28$th power
+acts by an element of order $3$ on one block and trivially elsewhere;
+\item $(b,c)=(991149,618820)$ has cycles $1^6,2^3,13^6$ and $(1,1,13)$; its $13$th power is an involution supported
+on one block.
+\end{itemize}
+At $\ell=10007$ the elements $(6496,6161)$ and $(8609,3619)$ play the same roles.
+\end{enumerate}
+Conjugating the isolating elements gives all of $S_3$ on every block. So $G\supset S_3^{15}$, and $G=W$.
+
+The geometric group $G_{\rm geom}$ is normal in $G$ with cyclic quotient. It therefore contains $[W,W]$, and
+$W/[W,W]=(\Z/2)^2$ is generated by the sign of the block permutation and the product of the signs of the block
+components. An exact count shows that the proportion of fixed-point-free elements equals $\delta_3$ in each of the
+four cosets of $[W,W]$, to $10^{-13}$: they differ only through the identity block permutation. Chebotarev's theorem
+for the Galois closure of the family (via Lang--Weil, cf.~\cite[Ch.~6]{FJ}) gives the limit $\delta_3$.
+
+For irreducible $\pi$ (or any factorisation type), note that $W$ has no quotient isomorphic to $S_3$. So the joint
+monodromy with the $S_3$-cover given by the roots of $\pi$ is a fibre product over a group of order $\le2$. A
+condition on the factorisation of $\pi$ therefore only selects cosets of $[W,W]$.
+\end{proof}
+
+The data agree. Over $18\,000$ random cubics at five primes, the proportion without a solution is $0.846$, $0.848$
+and $0.855$ at the three primes near $10^6$, and fixed blocks have products distributed as $0.16/0.51/0.33$ over the
+three conjugacy classes of $S_3$ (uniform: $1/6,1/2,1/3$).
+
+\begin{remark}[a twist by $\Q(\sqrt{-3})$]
+The sign of Frobenius on the $90$ points was $+1$ for all $10\,996$ sampled $\pi$ with $\ell\equiv1\pmod3$ and an \'etale
+fibre, and $-1$ for all $7\,000$ with $\ell\equiv2\pmod3$. All $21$ Frobenius elements computed for $n=4$ over $\F_{2003}$ are odd on the
+$1680$ points. This suggests that the geometric monodromy is the index-$2$ subgroup $\ker\chi$, and that
+$\chi(\mathrm{Frob}_\ell)=(\ell/3)$; it would follow from $\operatorname{disc}\Phi_m=-3\times\square$. We have not
+proved it, and Theorem~\ref{thm:N3} does not need it.
+\end{remark}
+
+\section{Open questions}
+\begin{enumerate}
+\item Conjecture~\ref{conj:G}, and its analogue for $n\ge5$: is $Y_\pi$ geometrically irreducible for every $\pi$?
+It would give H1$_q$ for every $\pi$ of degree $n$ once $q\ge q_0(n)$. A possible route is the connectedness of
+$\bar Y_\pi$ (Grothendieck--Fulton--Hansen) together with control of its singularities.
+\item Lemma~\ref{lem:phi} for every $m$: no polynomial curve on $x^3+y^3+z^3=3$ through $(1,1,1)$.
+\item The twist by $\Q(\sqrt{-3})$.
+\item H1$_q$ for fixed $q$ and $n\to\infty$, the genuine analogue of H1. It is presumably related to homological
+stability for spaces of rational curves.
+\item The strict analogue for $q=7$ and odd $n\ge5$.
+\end{enumerate}
+
+\section{Computations}\label{sec:comp}
+Programs are in \texttt{code/ffq/} and data in \texttt{data/ffq/} of the repository
+\url{https://github.com/avk-lab/a274334-four-cubes}.
+\begin{itemize}
+\item \texttt{lin.c}, \texttt{ppow.sage}, \texttt{twoq.c}, \texttt{q7even.sage}: Theorem~\ref{thm:F1}.
+\item \texttt{ffmon.c}, \texttt{ffcfg.c}, \texttt{cfg-q5-n6.txt}: exhaustive monic counts, by configuration.
+\item \texttt{sing.sage}, \texttt{sing2.sage}, \texttt{pred.py}: local densities, $S(q)$, predictions.
+\item \texttt{fin.sage}, \texttt{fin4g.sage}: Lemma~\ref{lem:phi} for $m=2,3$ and $m=4$ ($33$ minutes with giac).
+\item \texttt{fibcore.sage}, \texttt{one.sage}, \texttt{one2.sage}, \texttt{trans.py}, \texttt{cert-n4/}:
+Proposition~\ref{prop:cert4}, about $5$ minutes per fibre (\texttt{fib\_$a$.txt} for $\pi_0$, \texttt{sp\_*.txt} for the
+special quartics).
+\item \texttt{n3core.sage}, \texttt{run3.sage}, \texttt{ana3.py}, \texttt{n3/}: Theorem~\ref{thm:N3}, with the $18\,000$ samples
+used for the statistics, at five primes; those at $\ell=10007$ and $1\,000\,121$ contain the certificate.
+\end{itemize}
+
+\section{What a referee should check first}
+\begin{enumerate}
+\item The reduction from cycle types to group structure in Proposition~\ref{prop:cert4} and Theorem~\ref{thm:N3}.
+The Frobenius elements are only known up to conjugacy, and every step uses only cycle types and powers.
+\item The specialisation argument in the proof of Theorem~\ref{thm:G}, in particular the bound on the number of
+points in a fibre over a normal base.
+\item That a squarefree characteristic polynomial of a linear form certifies an étale fibre and gives the Frobenius
+cycle type. This is standard, but the computations depend on it.
+\item The local density $1$ at infinity in every configuration (Section~\ref{sec:heur}). It is used only in the
+heuristic.
+\end{enumerate}
+
+\begin{thebibliography}{9}
+\bibitem{CG} M. Car and L. Gallardo, Sums of cubes of polynomials, Acta Arith. 112 (2004), 41--50.
+\bibitem{EGA} A. Grothendieck, \'El\'ements de g\'eom\'etrie alg\'ebrique IV (troisi\`eme partie), Publ. Math. IH\'ES
+28 (1966).
+\bibitem{FJ} M. D. Fried and M. Jarden, \emph{Field Arithmetic}, 3rd ed., Springer, 2008.
+\bibitem{LW} S. Lang and A. Weil, Number of points of varieties in finite fields, Amer. J. Math. 76 (1954), 819--827.
+\bibitem{Wielandt} H. Wielandt, \emph{Finite Permutation Groups}, Academic Press, 1964.
+\end{thebibliography}
+\end{document}

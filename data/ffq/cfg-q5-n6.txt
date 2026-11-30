@@ -1,0 +1,26 @@
+q=5 n=6 #pi=2580 zero=0 min=53 max=106 mean=74.523 mean/q^(n-3)=0.5962
+cfg 4 2 2 mean 0.00581
+cfg 4 3 0 mean 0.00194
+cfg 4 3 2 mean 0.01550
+cfg 4 3 3 mean 0.03101
+cfg 4 4 0 mean 0.00194
+cfg 4 4 1 mean 0.00581
+cfg 4 4 2 mean 0.04457
+cfg 4 4 3 mean 0.17054
+cfg 4 4 4 mean 0.27519
+cfg 5 2 2 mean 0.01357
+cfg 5 3 0 mean 0.00388
+cfg 5 3 1 mean 0.01163
+cfg 5 3 2 mean 0.08527
+cfg 5 3 3 mean 0.17829
+cfg 5 4 0 mean 0.00581
+cfg 5 4 1 mean 0.06395
+cfg 5 4 2 mean 0.33915
+cfg 5 4 3 mean 1.81783
+cfg 5 4 4 mean 4.47287
+cfg 5 5 0 mean 0.05233
+cfg 5 5 1 mean 0.16667
+cfg 5 5 2 mean 0.89922
+cfg 5 5 3 mean 4.59884
+cfg 5 5 4 mean 22.83721
+cfg 5 5 5 mean 38.42442
