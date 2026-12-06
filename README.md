@@ -2,6 +2,10 @@
 
 **Alain Van Kerckhoven** (GitHub: avk-lab), worked out with Claude Code (models claude-fable-5-2 and claude-opus-5-5). November 2026.
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.24890485.svg)](https://doi.org/10.5281/zenodo.24890485)
+
+**How to cite.** Van Kerckhoven, A. (2026). *Cubes of primes as sums of four positive cubes (OEIS A274334): a density-one theorem, exact identities, and a verification up to 10^11*. Zenodo. https://doi.org/10.5281/zenodo.24890485
+
 A positive integer *k* is a term of [OEIS A274334](https://oeis.org/A274334) if *k*³ is a sum of four positive cubes.
 The entry records the conjecture that every *k* ≥ 72 is a term. It is equivalent to:
 
