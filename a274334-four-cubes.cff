@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+type: software
+title: "Cubes of primes as sums of four positive cubes (OEIS A274334): a density-one theorem, exact identities, and a verification up to 10^11"
+abstract: "The primes p such that p^3 is a sum of four positive cubes have natural density 1; every integer 72 <= k < 10^11 is a term of OEIS A274334. Paper, code, data and Lean 4 proofs. Worked out with Claude Code; not refereed."
+authors:
+  - family-names: "Van Kerckhoven"
+    given-names: "Alain"
+    orcid: "https://orcid.org/0009-0006-3750-380X"
+    website: "https://www.avk.org"
+date-released: "2026-11-30"
+version: "1.0"
+repository-code: "https://github.com/avk-lab/a274334-four-cubes"
+license:
+  - CC-BY-4.0
+  - MIT
+keywords:
+  - sums of cubes
+  - OEIS A274334
+  - cubic threefold
+  - Lean 4
+  - number theory
